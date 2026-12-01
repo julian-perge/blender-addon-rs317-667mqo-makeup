@@ -66,6 +66,18 @@ Tie rule inside the client (evidence): two faces in the same priority and the sa
 | D. Material slots per priority with depth bias | Nothing, no such property exists in Solid mode (measured above) | Not possible | None |
 | E. Per-view repaint: re-sort polygons or draw in an overlay on every redraw | Exact order, for views where the draw callback can disable the depth test | Needs a GPU draw handler in `SpaceView3D`, skips Blender's own selection and shading, and depends on guesses about the handler API in 5.2 | High |
 | F. Accept and document the limit | Nothing | Torso and belt flicker; the cape flickers over the back | None |
+| G. Move each vertex along its view ray to a depth set by the paint level of its face, as a Geometry Nodes modifier that reads the active camera on each frame (built for scripted renders, see below) | Every overlap between faces of different paint levels, deep ones too, and priorities 10 and 11 by view depth. The picture of each vertex does not change | Needs a camera, so not the Solid-mode viewport as the user turns it; faces of one level far behind the nearest point tie; the body does not see the weapon and shield; split edges | Medium. One modifier per part, no change to stored data |
+
+## Built for EEVEE renders (2026-12-01)
+
+Option G is built for scripted players as `scripting.paint_in_client_order` ([ADR 0039](../adr/0039-a-scripted-player-paints-in-the-client-order-by-moving-each-face-along-its-view-ray.md), issue 196). `formats.face_order.paint_levels` is the reference of steps 4 to 7 above. Measurements:
+
+- Evidence (measured in Blender 5.3): on the merged model of a player in Rune full helm 1163, Rune platebody 1127, Rune platelegs 1079, boots 4131, Amulet of strength 1725, Rune kiteshield 1201 and Rune scimitar 1333 (935 faces), the helm slot has 149 faces of priority 6 and 8 of priority 7 (colour 0, the visor slits), the amulet slot has priorities 5 (20 faces) and 6 (6), the torso slot has 2 (8), 3 (154) and 10 (110, the arms), the legs 1, the feet 0, the weapon 10 (52), the shield 10 (64) and 11 (38), and the hands 10. So the slits lie almost on the helm and fight for the depth test, and the amulet lies inside the platebody, which the client paints under it.
+- Evidence (measured): an EEVEE render with `clip_start` 0.02 separated two faces 0.5 micrometres apart at 20 m. So steps of millimetres between paint levels are safe.
+- Evidence (measured on rendered frames): a prototype of option G on that player showed the whole amulet, kept the slits stable over 12 frames of a walk and removed the patches on the chest.
+- Evidence (measured): in Blender 5.3, `modifier[socket_identifier] = value` fails with "id properties not supported for this type", and the inputs are in `modifier.properties.inputs`. The build names the body in an Object Info node of its own node group instead.
+
+The Solid-mode preview of the panel still uses only the exact-stack rule. Option A stays a guess for it.
 
 ## Recommendation
 

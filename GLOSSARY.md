@@ -74,6 +74,14 @@ _Avoid_: fade label, alpha group
 A number from 0 to 11 per face that decides which faces of one model are drawn over which, : the client sorts faces into depth buckets, then draws priorities 0 to 9 in ascending order, so a higher priority paints over a lower one whatever their depth (see docs/research/render-priority.md). A model either carries a priority per face or one priority for all faces.
 _Avoid_: RSPRI, priority layer, draw order, z-index
 
+**Paint order**:
+The order in which the client paints the faces of one model, with no depth test: by render priority, with priorities 10 and 11 placed by their view depth, and far to near inside one priority (`ej.ae`, docs/research/render-priority.md). `scripting.paint_in_client_order` makes a renderer with a depth test show it ([ADR 0039](docs/adr/0039-a-scripted-player-paints-in-the-client-order-by-moving-each-face-along-its-view-ray.md)).
+_Avoid_: draw order (a synonym of render priority in older notes), sort order
+
+**Paint level**:
+The place of a face in the paint order, 0 to 17: priorities 0 to 9 each have one level, and priorities 10 and 11 each have four, one for each place where the client paints them. A face of a higher level shows over a face of a lower level (`formats.face_order.paint_levels`).
+_Avoid_: rank, layer
+
 **Stacked faces**:
 Two or more textured faces whose corners are at the same three positions, in any order and whichever vertices they name. A material with any such face draws blended and culled.
 _Avoid_: overlapping faces, coplanar faces, z-fighting

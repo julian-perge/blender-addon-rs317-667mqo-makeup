@@ -35,6 +35,8 @@ FACE_COLOUR_ATTRIBUTE = "rs_face_colour"
 VERTEX_ATTRIBUTE = "rs_vertex"
 # A face attribute: each polygon's face index in the merged model.
 FACE_ATTRIBUTE = "rs_face"
+# A face attribute: each polygon's render priority, which the paint order modifier reads (appearance_paint_order).
+PRIORITY_ATTRIBUTE = "rs_priority"
 MATERIAL_NAME = "RS Appearance Preview"
 # A face attribute: the material slot that `build_mesh` gave each polygon. A fade puts a polygon back on it.
 LIT_SLOT_ATTRIBUTE = "rs_lit_slot"
@@ -70,7 +72,8 @@ def build_mesh(
     three corners. The mesh holds the vertices its faces use and, when `loose` is set, the vertices no drawn face of
     the model uses, in model order. Each vertex's index in the model is stored in the VERTEX_ATTRIBUTE point attribute
     and each polygon's in the FACE_ATTRIBUTE face attribute, with its face colour in FACE_COLOUR_ATTRIBUTE (-1 for a
-    textured face with no colour), its face alpha in FACE_ALPHA_ATTRIBUTE and its material slot in LIT_SLOT_ATTRIBUTE.
+    textured face with no colour), its render priority in PRIORITY_ATTRIBUTE, its face alpha in FACE_ALPHA_ATTRIBUTE
+    and its material slot in LIT_SLOT_ATTRIBUTE.
 
     A textured face shows the image of its texture from `textures` times its light value, through a material of
     `_texture_material`, and magenta times its light value when `textures` lacks it. A plain face with a face alpha
@@ -135,6 +138,9 @@ def _fill_mesh(
     mesh.update()
     mesh.attributes.new(VERTEX_ATTRIBUTE, "INT", "POINT").data.foreach_set("value", vertices)
     mesh.attributes.new(FACE_ATTRIBUTE, "INT", "FACE").data.foreach_set("value", kept)
+    mesh.attributes.new(PRIORITY_ATTRIBUTE, "INT", "FACE").data.foreach_set(
+        "value", [model.render_priorities[i] for i in kept]
+    )
     colours = mesh.color_attributes.new(LIT_ATTRIBUTE, "FLOAT_COLOR", "CORNER")
     values: list[float] = []
     for i in kept:

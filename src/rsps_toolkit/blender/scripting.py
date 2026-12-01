@@ -30,7 +30,15 @@ from ..formats.npc_definition import read_npc
 from ..formats.region import REGION_SIZE, Terrain, load_terrain
 from ..formats.spot_effect import read_spot_effect, spot_effect_lighting, spot_effect_model, spot_effect_scale
 from ..formats.travel import RUN_FRAMES_PER_TILE, WALK_FRAMES_PER_TILE, travel_frames
-from . import appearance_clip, appearance_collection, appearance_preview, npc_collection, region_files, region_import
+from . import (
+    appearance_clip,
+    appearance_collection,
+    appearance_paint_order,
+    appearance_preview,
+    npc_collection,
+    region_files,
+    region_import,
+)
 from .region_import import RegionReport
 from .region_terrain import TILE_SIZE, tile_position
 
@@ -136,6 +144,34 @@ def attach_to_joint(
     obj.rotation_mode = "XYZ"
     obj.rotation_euler = rotation
     return constraint
+
+
+def paint_in_client_order(
+    player: "Player | bpy.types.Collection", *, attached: Sequence[bpy.types.Object] = ()
+) -> list[bpy.types.Object]:
+    """Make a renderer with a depth test, such as EEVEE, show the faces of the player in the order that the client
+    paints them, and return the objects that changed (ADR 0039).
+
+    Each mesh part of the player gets a Geometry Nodes modifier after its Armature modifier. On each frame it reads the
+    active camera of the scene and moves every vertex along its view ray, so the picture of the vertex stays, to a
+    depth that puts each face in front of every face that the client paints before it. The view ray goes through the
+    camera place for a perspective camera and along the view direction for an orthographic one. The whole player
+    moves to within 0.27 world units in front of its nearest vertex. With no camera nothing moves.
+
+    The moved player casts the shadows, so with a light that casts shadows, turn off shadow casting on the player's
+    parts. Scenery that stands within those 0.27 units in front of the player, or between its near and far parts, is
+    covered by the player. Duplicate Player and Update rebuild a player without the modifier, so call this again.
+
+    `attached` holds other mesh objects that ride on the player, such as an item put on a joint with
+    `attach_to_joint`. They get the modifier too, with every face painted as render priority 10, so that the hand
+    does not cover them.
+
+    A second call adds no second modifier. It gives the modifier to parts made since, such as the items that a later
+    bake holds, and to new attached objects. The stored meshes do not change, so `is_edited` stays false. It refuses
+    a player built before meshes stored the render priority, an attached object that is not a mesh and an attached
+    object that is a part of the player, before any change."""
+    collection = player if isinstance(player, bpy.types.Collection) else player.collection
+    return appearance_paint_order.paint_in_client_order(collection, attached)
 
 
 def bake_clip(
