@@ -10,12 +10,18 @@ from collections.abc import Sequence
 
 import bpy
 
+from ..formats.face_order import PAINT_LEVELS
 from . import appearance_collection, appearance_preview
 
 MODIFIER_NAME = "RS Paint Order"
 # On each node group of this module: which kind of mesh it serves, BODY_GROUP, PART_GROUP or ATTACHED_GROUP.
 GROUP_KEY = "rs_paint_order"
 BODY_GROUP, PART_GROUP, ATTACHED_GROUP = "body", "part", "attached"
+# On each node group of this module: the body of the player that it serves. Each player has its own groups, because
+# they hold its reach.
+BODY_KEY = "rs_paint_body"
+# The name of the Value node that holds the reach of the player in each of its groups.
+REACH_NODE = "Reach"
 # Face attributes that the modifier writes: the view depth of the face in world units, larger is farther, whether it
 # faces the camera, and its paint level (formats.face_order.paint_levels). The other parts read the first two from the
 # body, and the tests read all three.
@@ -41,16 +47,24 @@ DEPTH_RANGE, DEPTH_SPREAD, DEPTH_OFFSET = 4.0, 0.8, 1.0
 _NO_THRESHOLD = -1.0e30
 # A depth that no face has, for a missing nearest face of priority 10.
 _NO_DEPTH = 1.0e30
+# The reach of a player with no reach, larger than any move.
+_NO_REACH = 1.0e30
 
 
 def paint_in_client_order(
-    collection: bpy.types.Collection, attached: Sequence[bpy.types.Object] = ()
+    collection: bpy.types.Collection, attached: Sequence[bpy.types.Object] = (), reach: float | None = None
 ) -> list[bpy.types.Object]:
     """Give each mesh part of the player and each attached object the paint order modifier after its other
     modifiers, unless it has it, and return the objects that got it.
 
-    It refuses a part built before parts stored their render priority, an attached object that is not a mesh, and an
-    attached object that is a part of the player, before any change."""
+    Every call sets the reach of the player, in world units, which all its parts and attached objects use: a face of
+    paint level n moves at most `reach * (n + 1) / 18` towards the camera (ADR 0039). None is no limit. A modifier of an
+    earlier call gets the groups of this player, so it uses the reach too.
+
+    It refuses a part built before parts stored their render priority, an attached object that is not a mesh, an
+    attached object that is a part of the player, and a reach that is not above 0, before any change."""
+    if reach is not None and not reach > 0:
+        raise ValueError(f"A reach is above 0 world units, not {reach}")
     parts = appearance_collection.parts(collection)
     for obj in parts:
         mesh = obj.data
@@ -69,12 +83,15 @@ def paint_in_client_order(
     for obj, kind in (
         [(body, BODY_GROUP)] + [(obj, PART_GROUP) for obj in parts[1:]] + [(obj, ATTACHED_GROUP) for obj in attached]
     ):
-        if MODIFIER_NAME in obj.modifiers:
-            continue
-        modifier = obj.modifiers.new(MODIFIER_NAME, "NODES")
+        modifier = obj.modifiers.get(MODIFIER_NAME)
+        if modifier is None:
+            modifier = obj.modifiers.new(MODIFIER_NAME, "NODES")
+            added.append(obj)
         assert isinstance(modifier, bpy.types.NodesModifier)
-        modifier.node_group = _group(kind, None if kind == BODY_GROUP else body)
-        added.append(obj)
+        group = _group(kind, body)
+        group.nodes[REACH_NODE].outputs[0].default_value = _NO_REACH if reach is None else reach  # pyrefly: ignore[missing-attribute]
+        modifier.node_group = group
+    remove_unused_groups()
     return added
 
 
@@ -87,21 +104,16 @@ def remove_unused_groups() -> None:
         bpy.data.node_groups.remove(group)
 
 
-def _group(kind: str, body: bpy.types.Object | None) -> bpy.types.NodeTree:
-    """The node group of the kind, for the body. The body's group is one for every player. The group of another part
-    names the body in an Object Info node, so each player has its own."""
+def _group(kind: str, body: bpy.types.Object) -> bpy.types.NodeTree:
+    """The node group of the kind for the player of the body, made when it has none. A group of a file from before
+    reaches names no body, so it is not found, and the modifier gets a new group."""
     for group in bpy.data.node_groups:
-        if group.get(GROUP_KEY) == kind and _body_of(group) == body:
+        if group.get(GROUP_KEY) == kind and group.get(BODY_KEY) == body:
             return group
-    name = f"{MODIFIER_NAME} {kind}" if body is None else f"{MODIFIER_NAME} {kind} of {body.name}"
-    group = _build(name, kind, body)
+    group = _build(f"{MODIFIER_NAME} {kind} of {body.name}", kind, None if kind == BODY_GROUP else body)
     group[GROUP_KEY] = kind
+    group[BODY_KEY] = body
     return group
-
-
-def _body_of(group: bpy.types.NodeTree) -> bpy.types.Object | None:
-    node = group.nodes.get("Body")
-    return None if node is None else node.inputs["Object"].default_value  # pyrefly: ignore[missing-attribute]
 
 
 def _build(name: str, kind: str, body: bpy.types.Object | None) -> bpy.types.NodeTree:
@@ -264,7 +276,14 @@ def _build(name: str, kind: str, body: bpy.types.Object | None) -> bpy.types.Nod
     split = build.node("GeometryNodeSplitEdges")
     build.link(geometry, split.inputs["Mesh"])
     vertex_target = build.named(TARGET_ATTRIBUTE, "FLOAT")
-    new_depth = build.math("MINIMUM", vertex_target, depth)
+    # A face of level n moves at most reach * (n + 1) / 18, so two faces whose levels differ by k keep the client's
+    # order while the farther one is less than reach * k / 18 behind the nearer one (ADR 0039).
+    reach_node = build.node("ShaderNodeValue")
+    reach_node.name = REACH_NODE
+    reach_node.outputs[0].default_value = _NO_REACH
+    level_share = build.math("DIVIDE", build.math("ADD", build.named(LEVEL_ATTRIBUTE, "INT"), 1.0), float(PAINT_LEVELS))
+    farthest = build.math("SUBTRACT", depth, build.math("MULTIPLY", reach_node.outputs[0], level_share))
+    new_depth = build.math("MINIMUM", build.math("MAXIMUM", vertex_target, farthest), depth)
     scale = build.math("DIVIDE", new_depth, build.math("MAXIMUM", depth, 1.0e-6))
     toward_place = build.vector("ADD", camera_place, build.vector_scale(from_camera, scale)).outputs[0]
     shift = build.math("DIVIDE", build.math("SUBTRACT", new_depth, depth), world_scale)
