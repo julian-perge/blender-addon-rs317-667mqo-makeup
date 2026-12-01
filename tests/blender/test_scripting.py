@@ -15,6 +15,7 @@ from rsps_toolkit.blender import (
     appearance_clip,
     appearance_collection,
     appearance_held,
+    appearance_paint_order,
     appearance_preview,
     npc_collection,
     region_files,
@@ -28,6 +29,7 @@ from rsps_toolkit.formats.appearance_look import Look, look_preset
 from rsps_toolkit.formats.appearance_preset import loads_preset
 from rsps_toolkit.formats.cache_profile import shared_profile
 from rsps_toolkit.formats.chathead import player_head_model
+from rsps_toolkit.formats.face_order import paint_levels
 from rsps_toolkit.formats.item_wear import load_item_wear
 from rsps_toolkit.formats.js5 import Js5Store, NotInCacheError
 from rsps_toolkit.formats.lighting import PLAYER_LIGHTING, light
@@ -961,3 +963,241 @@ def test_each_region_of_a_topic_imports_with_its_terrain_and_its_scenery(x, y):
     assert regions.collections[0].name == f"Region {x}_{y}"
     assert terrain_of(regions).name == f"Terrain {x}_{y}"
     assert report is not None and report.tiles > 0 and report.has_key
+
+
+# Issue 196: the paint order modifier (ADR 0039). The expected levels come from `face_order.paint_levels`, the
+# reference of the client's `ej.ae` (docs/research/render-priority.md, steps 4 to 7), fed with depths and front flags
+# that the test reads from the posed mesh without the modifier.
+PAINTED_LOOK = Look(kits={"torso": 18}, colours=(0, 6, 0, 0, 0), items=(1149, 2653, 4087, 1333, 1201))
+LOOK_AT = Vector((0.0, 0.0, 100.0))
+CAMERA_PLACES = [(0.0, -600.0, 120.0), (520.0, 90.0, 160.0), (-260.0, 430.0, 420.0)]
+
+
+def add_camera(place, look_at: Vector = LOOK_AT) -> bpy.types.Object:
+    scene = bpy.context.scene
+    assert scene is not None
+    camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    scene.collection.objects.link(camera)
+    camera.location = place
+    camera.rotation_euler = (look_at - Vector(place)).to_track_quat("-Z", "Y").to_euler()
+    scene.camera = camera
+    return camera
+
+
+def evaluated_faces(obj: bpy.types.Object, painted: bool) -> list[list[Vector]]:
+    """The world corners of each polygon of the evaluated mesh, with the paint order modifier on or off."""
+    modifier = obj.modifiers.get(appearance_paint_order.MODIFIER_NAME)
+    if modifier is not None:
+        modifier.show_viewport = painted
+    view_layer = bpy.context.view_layer
+    assert view_layer is not None
+    view_layer.update()
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.data
+    assert isinstance(mesh, bpy.types.Mesh)
+    matrix = evaluated.matrix_world
+    return [
+        [matrix @ mesh.vertices[mesh.loops[polygon.loop_start + i].vertex_index].co for i in range(polygon.loop_total)]
+        for polygon in mesh.polygons
+    ]
+
+
+def evaluated_values(obj: bpy.types.Object, name: str) -> list[int]:
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mesh = evaluated.data
+    assert isinstance(mesh, bpy.types.Mesh)
+    return polygon_values(mesh, name)
+
+
+def view(camera: bpy.types.Object) -> tuple[Vector, Vector]:
+    matrix = camera.matrix_world
+    return matrix.to_translation(), (matrix.to_3x3() @ Vector((0.0, 0.0, -1.0))).normalized()
+
+
+def depth_and_front(faces: list[list[Vector]], camera: bpy.types.Object) -> tuple[list[float], list[bool]]:
+    place, forward = view(camera)
+    depths, fronts = [], []
+    for corners in faces:
+        centre = sum(corners, Vector()) / len(corners)
+        depths.append((centre - place).dot(forward))
+        normal = Vector(cross(corners[1] - corners[0], corners[2] - corners[0]))
+        fronts.append(normal.dot(centre - place) < 0)
+    return depths, fronts
+
+
+def cross(a: Vector, b: Vector) -> tuple[float, float, float]:
+    """The cross product in double precision, since mathutils holds single floats."""
+    (ax, ay, az), (bx, by, bz) = xyz(a), xyz(b)
+    return ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
+
+
+def sine(a: Vector, b: Vector) -> float:
+    """The sine of the angle between two vectors, in double precision."""
+    return math.hypot(*cross(a, b)) / (math.hypot(*xyz(a)) * math.hypot(*xyz(b)))
+
+
+def priorities_of(obj: bpy.types.Object) -> list[int]:
+    return polygon_values(mesh_of(obj), appearance_preview.PRIORITY_ATTRIBUTE)
+
+
+def painted_player(folder: Path, scale: float = 1.0) -> scripting.Player:
+    player = scripting.create_player(folder, PAINTED_LOOK, brightness=BRIGHTNESS)
+    player.rig.scale = (scale, scale, scale)
+    appearance_clip.bake_clip_to_rig(player.collection, WALK_CLIP, start=0)
+    scene = bpy.context.scene
+    assert scene is not None
+    scene.frame_set(20)
+    return player
+
+
+@pytest.mark.parametrize("scale", [1.0, 0.01])
+@pytest.mark.parametrize("place", CAMERA_PLACES)
+def test_paint_in_client_order_gives_each_face_the_client_s_level_and_keeps_the_picture(armed_cache, place, scale):
+    player = painted_player(armed_cache, scale)
+    camera = add_camera(Vector(place) * scale, LOOK_AT * scale)
+    assert [part.get(appearance_collection.PART_KEY) for part in player.parts] == ["Body", "Weapon", "Shield"]
+
+    changed = scripting.paint_in_client_order(player)
+
+    assert changed == list(player.parts)
+    body = player.parts[0]
+    before = {part.name: evaluated_faces(part, painted=False) for part in player.parts}
+    after = {part.name: evaluated_faces(part, painted=True) for part in player.parts}
+    body_depths, body_fronts = depth_and_front(before[body.name], camera)
+    eye, forward = view(camera)
+    placed: list[tuple[int, float]] = []
+    for part in player.parts:
+        depths, fronts = depth_and_front(before[part.name], camera)
+        # A part other than the body reads the means from the body only, which matches the merged model when the part
+        # has no face of priorities 1 to 8, as for this sword and shield.
+        merged = [] if part == body else priorities_of(body)
+        assert part == body or not {p for p in priorities_of(part)} & set(range(1, 9))
+        expected = paint_levels(
+            merged + priorities_of(part),
+            (body_depths if part != body else []) + depths,
+            (body_fronts if part != body else []) + fronts,
+        )[len(merged) :]
+        levels = evaluated_values(part, appearance_paint_order.LEVEL_ATTRIBUTE)
+        assert levels == expected
+        for corners_before, corners_after, level in zip(before[part.name], after[part.name], levels, strict=True):
+            new_depths = []
+            for old, new in zip(corners_before, corners_after, strict=True):
+                # The vertex stays on its view ray and never moves away from the camera.
+                assert sine(new - eye, old - eye) == pytest.approx(0.0, abs=1e-5)
+                assert (new - eye).dot(forward) <= (old - eye).dot(forward) + 1e-4 * scale
+                new_depths.append((new - eye).dot(forward))
+            old_depths = [(old - eye).dot(forward) for old in corners_before]
+            if part == body or max(new_depths) < min(old_depths) - 1e-4 * scale:
+                # A face that moved to its depth is flat to the view.
+                assert max(new_depths) - min(new_depths) == pytest.approx(0.0, abs=4e-6 * max(old_depths))
+                placed.append((level, new_depths[0]))
+    # Every face of a higher level is nearer than every face of a lower level.
+    nearest_of: dict[int, float] = {}
+    farthest_of: dict[int, float] = {}
+    for level, depth in placed:
+        nearest_of[level] = min(depth, nearest_of.get(level, depth))
+        farthest_of[level] = max(depth, farthest_of.get(level, depth))
+    ordered = sorted(nearest_of)
+    for lower, higher in zip(ordered, ordered[1:], strict=False):
+        assert farthest_of[higher] < nearest_of[lower]
+
+
+def test_paint_in_client_order_leaves_the_player_unedited_and_a_later_bake_works(armed_cache):
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    add_camera((0.0, -600.0, 120.0))
+
+    scripting.paint_in_client_order(player)
+    appearance_clip.bake_clip_to_rig(player.collection, WALK_CLIP, start=0)
+    scene = bpy.context.scene
+    assert scene is not None
+    scene.frame_set(20)
+
+    assert not appearance_collection.is_edited(player.collection)
+    assert evaluated_values(player.parts[0], appearance_paint_order.LEVEL_ATTRIBUTE)
+
+
+def test_a_second_call_adds_no_second_modifier(armed_cache):
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+
+    scripting.paint_in_client_order(player.collection)
+    again = scripting.paint_in_client_order(player)
+
+    assert again == []
+    for part in player.parts:
+        assert [m.name for m in part.modifiers] == ["Armature", appearance_paint_order.MODIFIER_NAME]
+
+
+def test_with_no_camera_nothing_moves(armed_cache):
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    scene = bpy.context.scene
+    assert scene is not None and scene.camera is None
+
+    scripting.paint_in_client_order(player)
+
+    for part in player.parts:
+        before, after = evaluated_faces(part, painted=False), evaluated_faces(part, painted=True)
+        assert [[xyz(c) for c in face] for face in after] == [[xyz(c) for c in face] for face in before]
+
+
+def test_an_attached_item_is_painted_as_priority_10_over_the_body(cache):
+    player = scripting.create_player(cache, ARMOUR, brightness=BRIGHTNESS)
+    item = scripting.import_item(cache, 1823, brightness=BRIGHTNESS)
+    scripting.attach_to_joint(item, player.rig, "hand.R")
+    camera = add_camera((0.0, -600.0, 120.0))
+
+    changed = scripting.paint_in_client_order(player, attached=[item])
+
+    assert item in changed
+    body = player.parts[0]
+    body_depths, body_fronts = depth_and_front(evaluated_faces(body, painted=False), camera)
+    depths, fronts = depth_and_front(evaluated_faces(item, painted=False), camera)
+    count = len(depths)
+    evaluated_faces(body, painted=True)
+    evaluated_faces(item, painted=True)
+    expected = paint_levels(priorities_of(body) + [10] * count, body_depths + depths, body_fronts + fronts)
+    assert evaluated_values(item, appearance_paint_order.LEVEL_ATTRIBUTE) == expected[-count:]
+
+
+def test_paint_in_client_order_refuses_a_part_and_an_object_that_is_not_a_mesh_before_any_change(cache):
+    player = scripting.create_player(cache, ARMOUR, brightness=BRIGHTNESS)
+    empty = bpy.data.objects.new("Empty", None)
+
+    with pytest.raises(ValueError, match="Empty is not a mesh object"):
+        scripting.paint_in_client_order(player, attached=[empty])
+    with pytest.raises(ValueError, match="is a part of Player"):
+        scripting.paint_in_client_order(player, attached=[player.parts[0]])
+
+    assert all(appearance_paint_order.MODIFIER_NAME not in part.modifiers for part in player.parts)
+
+
+def test_a_player_built_before_meshes_stored_the_render_priority_is_refused(cache):
+    player = scripting.create_player(cache, ARMOUR, brightness=BRIGHTNESS)
+    mesh = mesh_of(player.parts[0])
+    mesh.attributes.remove(mesh.attributes[appearance_preview.PRIORITY_ATTRIBUTE])
+
+    with pytest.raises(ValueError, match="before players stored the render priority"):
+        scripting.paint_in_client_order(player)
+
+
+def test_each_player_mesh_stores_the_render_priority_of_each_face(cache):
+    player = scripting.create_player(cache, ARMOUR, brightness=BRIGHTNESS)
+    preset = loads_preset(player.collection[appearance_preview.PRESET_KEY])
+    body = shared_profile(cache).assemble(preset)
+
+    mesh = mesh_of(player.parts[0])
+    faces = appearance_preview.face_indices(mesh)
+    assert faces is not None
+    assert priorities_of(player.parts[0]) == [body.render_priorities[f] for f in faces]
+
+
+@needs_snapshot_430
+def test_a_second_call_gives_the_modifier_to_an_item_that_a_later_bake_holds():
+    player = scripting.create_player(SNAPSHOT_430, Look(), brightness=BRIGHTNESS)
+    scripting.paint_in_client_order(player)
+    # Sequence 1365 holds a steel axe (tests/blender/test_appearance_clip.py, the clip held-1365).
+    scripting.bake_clip(player, SNAPSHOT_430, 1365, action=True)
+    (axe,) = [obj for obj in player.collection.all_objects if "axe" in obj.name]
+
+    assert scripting.paint_in_client_order(player) == [axe]
+    assert axe.modifiers[-1].name == appearance_paint_order.MODIFIER_NAME
+    assert not appearance_collection.is_edited(player.collection)
