@@ -77,6 +77,8 @@ Option G is built for scripted players as `scripting.paint_in_client_order` ([AD
 - Evidence (measured on rendered frames): a prototype of option G on that player showed the whole amulet, kept the slits stable over 12 frames of a walk and removed the patches on the chest.
 - Evidence (measured): in Blender 5.3, `modifier[socket_identifier] = value` fails with "id properties not supported for this type", and the inputs are in `modifier.properties.inputs`. The build names the body in an Object Info node of its own node group instead.
 
+- Evidence (measured, issue 198): in a rendered short, the shield and arm of a player who walked away were painted over a tree trunk that stood in front of them, because the far parts moved to just in front of the body's nearest vertex. The `reach` keyword limits each move to `reach (n + 1) / 18` for a face of paint level n. On the rune player above at 1.78 world units tall, the amulet faces lie up to 0.073 world units behind the platebody from the front and up to 0.168 at three quarters, and the visor slits lie on the helm surface. A reach of 0.3 kept the amulet and the slits in the client's order from the front and at three quarters, and 0.15 left one thin line across the gem at three quarters. ADR 0039 has the numbers.
+
 The Solid-mode preview of the panel still uses only the exact-stack rule. Option A stays a guess for it.
 
 ## Recommendation

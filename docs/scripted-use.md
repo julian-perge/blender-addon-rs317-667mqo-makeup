@@ -129,6 +129,7 @@ scripting.paint_in_client_order(player, attached=[waterskin])  # after the playe
 - The whole player moves to within 0.27 world units in front of its nearest vertex. Inside one paint level, the order holds for faces within 3 world units of that vertex, so scale a player in game units to about 2 world units with a parent.
 - The moved player casts the shadows. With a light that casts shadows, turn off shadow casting on the parts: `for part in player.parts: part.visible_shadow = False`.
 - Scenery that stands within 0.27 world units in front of the player, or between its near and far parts, is covered by the player.
+- In a scene with scenery near the player, such as a tree or a fence that the player walks past, give a reach: `scripting.paint_in_client_order(player, reach=0.3)`. No vertex then moves more than 0.3 world units towards the camera, so scenery in front of a far part of the player stays in front. Faces that overlap by less than one eighteenth of the reach for each paint level between them still paint in the client's order. For a player 1.78 world units tall, 0.3 kept the amulet and the visor slits right, and 0.15 left one thin line on the amulet at three quarters (ADR 0039). Each call sets the reach of the player again. With no reach the player can cover scenery up to 0.27 world units in front of it, or between its near and far parts.
 - Duplicate Player and Update rebuild a player without the modifier. Call the function again on the new player.
 - NPCs, chatheads and spot effects do not get it yet.
 
