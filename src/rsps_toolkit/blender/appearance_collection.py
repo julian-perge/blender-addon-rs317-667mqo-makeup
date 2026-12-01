@@ -110,6 +110,10 @@ def remove_collection(collection: bpy.types.Collection) -> None:
             bpy.data.actions.remove(action)
     appearance_fades.remove_unused(materials)
     appearance_preview.remove_unused_materials(materials)
+    # appearance_paint_order imports this module, so it is imported here, when a player is removed.
+    from . import appearance_paint_order
+
+    appearance_paint_order.remove_unused_groups()
     bpy.data.collections.remove(collection)
 
 

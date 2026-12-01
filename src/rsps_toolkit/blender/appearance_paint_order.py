@@ -32,9 +32,11 @@ LEVEL_STEP = 0.015
 # A step is at most this share of the nearest depth over the 18 levels, so a close camera keeps the player in front of
 # it.
 STEP_SHARE = 0.5 / 18
-# Inside one level, a face moves to a depth that grows with its true depth over this many world units, by at most
-# DEPTH_SPREAD of a step, so the nearer face stays nearer (ADR 0039).
-DEPTH_RANGE, DEPTH_SPREAD = 4.0, 0.8
+# Inside one level, a face moves to a depth that grows with its true depth over DEPTH_RANGE world units, by at most
+# DEPTH_SPREAD of a step, so the nearer face stays nearer (ADR 0039). The range starts DEPTH_OFFSET world units in
+# front of the body's nearest vertex, because a face of the weapon, the shield or an attached item can be nearer than
+# the body, and it still needs a nearer depth than the faces behind it.
+DEPTH_RANGE, DEPTH_SPREAD, DEPTH_OFFSET = 4.0, 0.8, 1.0
 # A threshold that every depth passes, for a group of priorities with no front face.
 _NO_THRESHOLD = -1.0e30
 # A depth that no face has, for a missing nearest face of priority 10.
@@ -76,6 +78,15 @@ def paint_in_client_order(
     return added
 
 
+def remove_unused_groups() -> None:
+    """Remove the node groups of this module that no modifier uses any more, such as those of a removed player.
+
+    An attached object of a removed player keeps its group, whose Object Info node then names no body, so nothing
+    on it moves."""
+    for group in [g for g in bpy.data.node_groups if GROUP_KEY in g and g.users == 0]:
+        bpy.data.node_groups.remove(group)
+
+
 def _group(kind: str, body: bpy.types.Object | None) -> bpy.types.NodeTree:
     """The node group of the kind, for the body. The body's group is one for every player. The group of another part
     names the body in an Object Info node, so each player has its own."""
@@ -104,7 +115,8 @@ def _build(name: str, kind: str, body: bpy.types.Object | None) -> bpy.types.Nod
        front faces of priority 10. An attached object counts every face as priority 10.
     3. The paint level of each face, as `formats.face_order.paint_levels` gives it, and the depth it moves to.
     4. Split Edges gives each face its own vertices, and each vertex moves along its view ray to the depth of its face,
-       or stays when it is nearer already. Nothing moves with no active camera, with no front face in the body, or with
+       or stays when it is nearer already. The view ray of a perspective camera goes through the camera place, and that
+       of an orthographic camera is parallel to the view direction, so the vertex keeps its place in the picture. Nothing moves with no active camera, with no front face in the body, or with
        the body's nearest vertex behind the camera.
     """
     tree = bpy.data.node_groups.new(name, "GeometryNodeTree")
@@ -117,6 +129,11 @@ def _build(name: str, kind: str, body: bpy.types.Object | None) -> bpy.types.Nod
     build.link(build.node("GeometryNodeInputActiveCamera").outputs[0], camera.inputs["Object"])
     camera_place = camera.outputs["Location"]
     has_camera = build.math("GREATER_THAN", build.vector("LENGTH", camera.outputs["Scale"], value=True), 0.0)
+    # Camera Info reads the camera data on each frame, so a script can switch the camera between perspective and
+    # orthographic.
+    camera_data = build.node("GeometryNodeCameraInfo")
+    build.link(build.node("GeometryNodeInputActiveCamera").outputs[0], camera_data.inputs["Camera"])
+    orthographic = camera_data.outputs["Is Orthographic"]
     forward = build.node("FunctionNodeRotateVector")
     forward.inputs["Vector"].default_value = (0.0, 0.0, -1.0)
     build.link(camera.outputs["Rotation"], forward.inputs["Rotation"])
@@ -130,8 +147,11 @@ def _build(name: str, kind: str, body: bpy.types.Object | None) -> bpy.types.Nod
     depth = build.math(
         "MULTIPLY", build.vector("DOT_PRODUCT", from_camera, forward.outputs[0], value=True), world_scale
     )
+    # The ray to a point: from the camera place for a perspective camera, and along the view direction for an
+    # orthographic one.
+    view_ray = build.switch(orthographic, from_camera, forward.outputs[0], "VECTOR")
     normal = build.node("GeometryNodeInputNormal").outputs[0]
-    facing = build.math("LESS_THAN", build.vector("DOT_PRODUCT", normal, from_camera, value=True), 0.0)
+    facing = build.math("LESS_THAN", build.vector("DOT_PRODUCT", normal, view_ray, value=True), 0.0)
 
     geometry = build.store(group_in.outputs[0], DEPTH_ATTRIBUTE, "FLOAT", depth)
     geometry = build.store(geometry, FRONT_ATTRIBUTE, "BOOLEAN", facing)
@@ -232,7 +252,7 @@ def _build(name: str, kind: str, body: bpy.types.Object | None) -> bpy.types.Nod
 
     step = build.math("MINIMUM", LEVEL_STEP, build.math("MULTIPLY", nearest, STEP_SHARE))
     spread = build.clamp(
-        build.math("DIVIDE", build.math("ADD", build.math("SUBTRACT", face_depth, nearest), 1.0), DEPTH_RANGE)
+        build.math("DIVIDE", build.math("ADD", build.math("SUBTRACT", face_depth, nearest), DEPTH_OFFSET), DEPTH_RANGE)
     )
     target = build.math(
         "ADD",
@@ -244,8 +264,12 @@ def _build(name: str, kind: str, body: bpy.types.Object | None) -> bpy.types.Nod
     split = build.node("GeometryNodeSplitEdges")
     build.link(geometry, split.inputs["Mesh"])
     vertex_target = build.named(TARGET_ATTRIBUTE, "FLOAT")
-    scale = build.math("DIVIDE", build.math("MINIMUM", vertex_target, depth), build.math("MAXIMUM", depth, 1.0e-6))
-    moved = build.vector("ADD", camera_place, build.vector_scale(from_camera, scale)).outputs[0]
+    new_depth = build.math("MINIMUM", vertex_target, depth)
+    scale = build.math("DIVIDE", new_depth, build.math("MAXIMUM", depth, 1.0e-6))
+    toward_place = build.vector("ADD", camera_place, build.vector_scale(from_camera, scale)).outputs[0]
+    shift = build.math("DIVIDE", build.math("SUBTRACT", new_depth, depth), world_scale)
+    along_view = build.vector("ADD", position, build.vector_scale(forward.outputs[0], shift)).outputs[0]
+    moved = build.switch(orthographic, toward_place, along_view, "VECTOR")
     selection = has_camera
     for condition in (
         build.math("GREATER_THAN", front_count, 0.5),
@@ -326,8 +350,8 @@ class _Builder:
         self.link(vector, node.inputs[0])
         return node.outputs
 
-    def switch(self, condition, false, true):
-        node = self.node("GeometryNodeSwitch", input_type="FLOAT")
+    def switch(self, condition, false, true, input_type: str = "FLOAT"):
+        node = self.node("GeometryNodeSwitch", input_type=input_type)
         self.link(condition, node.inputs[0])
         self._set(node.inputs[1], false)
         self._set(node.inputs[2], true)

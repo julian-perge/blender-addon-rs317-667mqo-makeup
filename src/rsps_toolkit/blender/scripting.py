@@ -154,8 +154,13 @@ def paint_in_client_order(
 
     Each mesh part of the player gets a Geometry Nodes modifier after its Armature modifier. On each frame it reads the
     active camera of the scene and moves every vertex along its view ray, so the picture of the vertex stays, to a
-    depth that puts each face in front of every face that the client paints before it. The whole player stays within
-    27 cm (in world units) in front of its nearest face. With no camera nothing moves.
+    depth that puts each face in front of every face that the client paints before it. The view ray goes through the
+    camera place for a perspective camera and along the view direction for an orthographic one. The whole player
+    moves to within 0.27 world units in front of its nearest vertex. With no camera nothing moves.
+
+    The moved player casts the shadows, so with a light that casts shadows, turn off shadow casting on the player's
+    parts. Scenery that stands within those 0.27 units in front of the player, or between its near and far parts, is
+    covered by the player. Duplicate Player and Update rebuild a player without the modifier, so call this again.
 
     `attached` holds other mesh objects that ride on the player, such as an item put on a joint with
     `attach_to_joint`. They get the modifier too, with every face painted as render priority 10, so that the hand

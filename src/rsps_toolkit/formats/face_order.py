@@ -49,6 +49,9 @@ def paint_levels(priorities: Sequence[int], depths: Sequence[float], front: Sequ
     than the mean of 3 and 4, else before priority 5 when it is farther than the mean of 6 and 8, else after priority
     9. A group with no front face holds back no face. The client paints every priority 10 face before any priority 11
     face, so a priority 11 face waits for the stage of the nearest front face of priority 10.
+
+    The client compares whole depth buckets with means rounded down by integer division (step 6). This compares
+    floats, so a face within one game unit of a mean can fall on the other side of it.
     """
     if not len(priorities) == len(depths) == len(front):
         raise ValueError("A face needs one priority, one depth and one front value")

@@ -5,8 +5,10 @@ import os
 import struct
 from pathlib import Path
 
+import bmesh
 import bpy
 import pytest
+from bpy_extras.object_utils import world_to_camera_view
 from js5_builder import build_region_cache, item_definition, region_textures, rewrite_cache
 from mathutils import Vector
 
@@ -973,10 +975,14 @@ LOOK_AT = Vector((0.0, 0.0, 100.0))
 CAMERA_PLACES = [(0.0, -600.0, 120.0), (520.0, 90.0, 160.0), (-260.0, 430.0, 420.0)]
 
 
-def add_camera(place, look_at: Vector = LOOK_AT) -> bpy.types.Object:
+def add_camera(place, look_at: Vector = LOOK_AT, orthographic: bool = False) -> bpy.types.Object:
     scene = bpy.context.scene
     assert scene is not None
     camera = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    if orthographic:
+        assert isinstance(camera.data, bpy.types.Camera)
+        camera.data.type = "ORTHO"
+        camera.data.ortho_scale = (look_at - Vector(place)).length
     scene.collection.objects.link(camera)
     camera.location = place
     camera.rotation_euler = (look_at - Vector(place)).to_track_quat("-Z", "Y").to_euler()
@@ -1021,7 +1027,9 @@ def depth_and_front(faces: list[list[Vector]], camera: bpy.types.Object) -> tupl
         centre = sum(corners, Vector()) / len(corners)
         depths.append((centre - place).dot(forward))
         normal = Vector(cross(corners[1] - corners[0], corners[2] - corners[0]))
-        fronts.append(normal.dot(centre - place) < 0)
+        # An orthographic camera looks along one direction, and a perspective camera from one place.
+        ray = forward if is_orthographic(camera) else centre - place
+        fronts.append(normal.dot(ray) < 0)
     return depths, fronts
 
 
@@ -1031,9 +1039,17 @@ def cross(a: Vector, b: Vector) -> tuple[float, float, float]:
     return ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
 
 
-def sine(a: Vector, b: Vector) -> float:
-    """The sine of the angle between two vectors, in double precision."""
-    return math.hypot(*cross(a, b)) / (math.hypot(*xyz(a)) * math.hypot(*xyz(b)))
+def is_orthographic(camera: bpy.types.Object) -> bool:
+    assert isinstance(camera.data, bpy.types.Camera)
+    return camera.data.type == "ORTHO"
+
+
+def picture_place(camera: bpy.types.Object, point: Vector) -> tuple[float, float]:
+    """Where the point is in the camera's frame, from 0 to 1 on each axis (`world_to_camera_view`)."""
+    scene = bpy.context.scene
+    assert scene is not None
+    place = world_to_camera_view(scene, camera, point)
+    return place.x, place.y
 
 
 def priorities_of(obj: bpy.types.Object) -> list[int]:
@@ -1050,11 +1066,16 @@ def painted_player(folder: Path, scale: float = 1.0) -> scripting.Player:
     return player
 
 
-@pytest.mark.parametrize("scale", [1.0, 0.01])
-@pytest.mark.parametrize("place", CAMERA_PLACES)
-def test_paint_in_client_order_gives_each_face_the_client_s_level_and_keeps_the_picture(armed_cache, place, scale):
+@pytest.mark.parametrize(
+    ("place", "scale", "orthographic"),
+    [(place, scale, False) for place in CAMERA_PLACES for scale in (1.0, 0.01)]
+    + [(CAMERA_PLACES[0], 1.0, True), (CAMERA_PLACES[2], 0.01, True)],
+)
+def test_paint_in_client_order_gives_each_face_the_client_s_level_and_keeps_the_picture(
+    armed_cache, place, scale, orthographic
+):
     player = painted_player(armed_cache, scale)
-    camera = add_camera(Vector(place) * scale, LOOK_AT * scale)
+    camera = add_camera(Vector(place) * scale, LOOK_AT * scale, orthographic)
     assert [part.get(appearance_collection.PART_KEY) for part in player.parts] == ["Body", "Weapon", "Shield"]
 
     changed = scripting.paint_in_client_order(player)
@@ -1082,8 +1103,8 @@ def test_paint_in_client_order_gives_each_face_the_client_s_level_and_keeps_the_
         for corners_before, corners_after, level in zip(before[part.name], after[part.name], levels, strict=True):
             new_depths = []
             for old, new in zip(corners_before, corners_after, strict=True):
-                # The vertex stays on its view ray and never moves away from the camera.
-                assert sine(new - eye, old - eye) == pytest.approx(0.0, abs=1e-5)
+                # The vertex keeps its place in the picture and never moves away from the camera.
+                assert picture_place(camera, new) == pytest.approx(picture_place(camera, old), abs=1e-5)
                 assert (new - eye).dot(forward) <= (old - eye).dot(forward) + 1e-4 * scale
                 new_depths.append((new - eye).dot(forward))
             old_depths = [(old - eye).dot(forward) for old in corners_before]
@@ -1201,3 +1222,66 @@ def test_a_second_call_gives_the_modifier_to_an_item_that_a_later_bake_holds():
     assert scripting.paint_in_client_order(player) == [axe]
     assert axe.modifiers[-1].name == appearance_paint_order.MODIFIER_NAME
     assert not appearance_collection.is_edited(player.collection)
+
+
+def test_with_the_camera_inside_the_player_nothing_moves(armed_cache):
+    # The body's nearest vertex is behind the camera, so no depth in front of the player exists (ADR 0039).
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    add_camera(LOOK_AT, LOOK_AT + Vector((0.0, 1.0, 0.0)))
+
+    scripting.paint_in_client_order(player)
+
+    body = player.parts[0]
+    before, after = evaluated_faces(body, painted=False), evaluated_faces(body, painted=True)
+    assert [[xyz(c) for c in face] for face in after] == [[xyz(c) for c in face] for face in before]
+
+
+def test_a_body_with_no_front_face_moves_nothing(armed_cache):
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    camera = add_camera((0.0, -600.0, 120.0))
+    body = player.parts[0]
+    faces = evaluated_faces(body, painted=False)
+    _, fronts = depth_and_front(faces, camera)
+    mesh = mesh_of(body)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[i] for i, front in enumerate(fronts) if front], context="FACES_ONLY")
+    bm.to_mesh(mesh)
+    bm.free()
+
+    scripting.paint_in_client_order(player)
+
+    before, after = evaluated_faces(body, painted=False), evaluated_faces(body, painted=True)
+    assert before
+    assert [[xyz(c) for c in face] for face in after] == [[xyz(c) for c in face] for face in before]
+
+
+def test_a_saved_and_opened_file_keeps_the_paint_order(armed_cache, tmp_path):
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    add_camera((0.0, -600.0, 120.0))
+    scripting.paint_in_client_order(player)
+    names = [part.name for part in player.parts]
+    levels = [evaluated_values(part, appearance_paint_order.LEVEL_ATTRIBUTE) for part in player.parts]
+    path = tmp_path / "painted.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(path))
+
+    bpy.ops.wm.open_mainfile(filepath=str(path))
+
+    collection = bpy.data.collections["Player"]
+    parts = appearance_collection.parts(collection)
+    assert [part.name for part in parts] == names
+    for part in parts:
+        evaluated_faces(part, painted=True)
+    assert [evaluated_values(part, appearance_paint_order.LEVEL_ATTRIBUTE) for part in parts] == levels
+    assert scripting.paint_in_client_order(collection) == []
+
+
+def test_removing_a_painted_player_removes_its_node_groups(armed_cache):
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    scripting.paint_in_client_order(player)
+    assert [g for g in bpy.data.node_groups if appearance_paint_order.GROUP_KEY in g]
+
+    appearance_collection.remove_collection(player.collection)
+
+    assert [g.name for g in bpy.data.node_groups if appearance_paint_order.GROUP_KEY in g] == []

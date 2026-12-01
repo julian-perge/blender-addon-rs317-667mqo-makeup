@@ -72,7 +72,8 @@ def build_mesh(
     three corners. The mesh holds the vertices its faces use and, when `loose` is set, the vertices no drawn face of
     the model uses, in model order. Each vertex's index in the model is stored in the VERTEX_ATTRIBUTE point attribute
     and each polygon's in the FACE_ATTRIBUTE face attribute, with its face colour in FACE_COLOUR_ATTRIBUTE (-1 for a
-    textured face with no colour), its render priority in PRIORITY_ATTRIBUTE, its face alpha in FACE_ALPHA_ATTRIBUTE and its material slot in LIT_SLOT_ATTRIBUTE.
+    textured face with no colour), its render priority in PRIORITY_ATTRIBUTE, its face alpha in FACE_ALPHA_ATTRIBUTE
+    and its material slot in LIT_SLOT_ATTRIBUTE.
 
     A textured face shows the image of its texture from `textures` times its light value, through a material of
     `_texture_material`, and magenta times its light value when `textures` lacks it. A plain face with a face alpha
