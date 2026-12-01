@@ -55,15 +55,16 @@ def paint_in_client_order(
     collection: bpy.types.Collection, attached: Sequence[bpy.types.Object] = (), reach: float | None = None
 ) -> list[bpy.types.Object]:
     """Give each mesh part of the player and each attached object the paint order modifier after its other
-    modifiers, unless it has it, and return the objects that got it.
+    modifiers, unless it has it, point every such modifier, new or old, at the player's node groups with this reach,
+    and return the objects that got a new modifier.
 
     Every call sets the reach of the player, in world units, which all its parts and attached objects use: a face of
     paint level n moves at most `reach * (n + 1) / 18` towards the camera (ADR 0039). None is no limit. A modifier of an
     earlier call gets the groups of this player, so it uses the reach too.
 
     It refuses a part built before parts stored their render priority, an attached object that is not a mesh, an
-    attached object that is a part of the player, and a reach that is not above 0, before any change."""
-    if reach is not None and not reach > 0:
+    attached object that is a part of the player, and a reach that is not a number above 0, before any change."""
+    if reach is not None and (isinstance(reach, bool) or not reach > 0):
         raise ValueError(f"A reach is above 0 world units, not {reach}")
     parts = appearance_collection.parts(collection)
     for obj in parts:
