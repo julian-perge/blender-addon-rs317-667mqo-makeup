@@ -34,7 +34,7 @@ Before any change: a part with no `rs_priority`, an attached object that is not 
 ## Tests
 
 - `tests/unit/test_face_order.py`: each threshold, a depth equal to the mean, an empty group, back faces left out of the means, 11 after 10, a refused priority.
-- `tests/blender/test_scripting.py`: a fixture player with sword and shield and a baked walk, a camera at three places, at rig scale 1 and 0.01: the levels equal the reference, the direction from the camera to each vertex stays, the corners of a face of the body have one depth, a higher level is nearer, and no vertex is farther. Also `is_edited` and a later bake, a second call, no camera, an attached item, the refusals, the stored priority, and with the snapshot 430 cache a held item of a later bake.
+- `tests/blender/test_scripting.py`: a fixture player with sword and shield and a baked walk, a perspective camera at three places, at rig scale 1 and 0.01, and an orthographic camera at two of them: the levels equal the reference, the place of each vertex in the picture stays, the corners of a face of the body have one depth, a higher level is nearer, and no vertex is farther. Also `is_edited` and a later bake, a second call, no camera, a camera inside the player, a body with no front face, a saved and opened file, the node groups after a removal, an attached item, the refusals, the stored priority, and with the snapshot 430 cache a held item of a later bake.
 
 ## Not here
 

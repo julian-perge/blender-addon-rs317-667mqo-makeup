@@ -123,10 +123,13 @@ scripting.paint_in_client_order(player, attached=[waterskin])  # after the playe
 ```
 
 - A renderer with a depth test, such as EEVEE, then shows the faces of the player in the order that the client paints them: the visor slits of a full helm stop flickering, and an amulet shows over a platebody ([ADR 0039](adr/0039-a-scripted-player-paints-in-the-client-order-by-moving-each-face-along-its-view-ray.md)).
-- Each mesh part gets a Geometry Nodes modifier, `RS Paint Order`, that reads the active camera of the scene on each frame and moves each vertex along its view ray. The picture of the vertex stays where it was. With no camera nothing moves.
+- Each mesh part gets a Geometry Nodes modifier, `RS Paint Order`, that reads the active camera of the scene on each frame and moves each vertex along its view ray. The picture of the vertex stays where it was, for a perspective and for an orthographic camera. With no camera nothing moves.
 - `attached` takes the items put on a joint with `attach_to_joint`. They are painted as render priority 10, so the hand does not cover them.
 - Call it again after a bake whose clip holds an item: the held item gets the modifier, and nothing else changes.
-- The whole player moves to within 27 cm (world units) in front of its nearest point. Inside one paint level, the order holds for faces within 3 world units of that point, so scale a player in game units to about 2 world units with a parent.
+- The whole player moves to within 0.27 world units in front of its nearest vertex. Inside one paint level, the order holds for faces within 3 world units of that vertex, so scale a player in game units to about 2 world units with a parent.
+- The moved player casts the shadows. With a light that casts shadows, turn off shadow casting on the parts: `for part in player.parts: part.visible_shadow = False`.
+- Scenery that stands within 0.27 world units in front of the player, or between its near and far parts, is covered by the player.
+- Duplicate Player and Update rebuild a player without the modifier. Call the function again on the new player.
 - NPCs, chatheads and spot effects do not get it yet.
 
 ## Spot effects
