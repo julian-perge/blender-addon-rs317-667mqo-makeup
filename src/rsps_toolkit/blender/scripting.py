@@ -147,7 +147,10 @@ def attach_to_joint(
 
 
 def paint_in_client_order(
-    player: "Player | bpy.types.Collection", *, attached: Sequence[bpy.types.Object] = ()
+    player: "Player | bpy.types.Collection",
+    *,
+    attached: Sequence[bpy.types.Object] = (),
+    reach: float | None = None,
 ) -> list[bpy.types.Object]:
     """Make a renderer with a depth test, such as EEVEE, show the faces of the player in the order that the client
     paints them, and return the objects that changed (ADR 0039).
@@ -162,16 +165,22 @@ def paint_in_client_order(
     parts. Scenery that stands within those 0.27 units in front of the player, or between its near and far parts, is
     covered by the player. Duplicate Player and Update rebuild a player without the modifier, so call this again.
 
+    `reach`, in world units, limits the move: a face of paint level n moves at most `reach * (n + 1) / 18` towards
+    the camera, so no vertex moves more than `reach`. A face far behind the front of the player then keeps about its
+    true depth, and scenery in front of it stays in front. Two faces whose paint levels differ by k still paint in the
+    client's order while the farther one is less than `reach * k / 18` behind the nearer one. None is no limit. Each
+    call sets the reach of the player, and its parts and attached objects all use it.
+
     `attached` holds other mesh objects that ride on the player, such as an item put on a joint with
     `attach_to_joint`. They get the modifier too, with every face painted as render priority 10, so that the hand
     does not cover them.
 
     A second call adds no second modifier. It gives the modifier to parts made since, such as the items that a later
     bake holds, and to new attached objects. The stored meshes do not change, so `is_edited` stays false. It refuses
-    a player built before meshes stored the render priority, an attached object that is not a mesh and an attached
-    object that is a part of the player, before any change."""
+    a player built before meshes stored the render priority, an attached object that is not a mesh, an attached
+    object that is a part of the player and a reach that is not above 0, before any change."""
     collection = player if isinstance(player, bpy.types.Collection) else player.collection
-    return appearance_paint_order.paint_in_client_order(collection, attached)
+    return appearance_paint_order.paint_in_client_order(collection, attached, reach)
 
 
 def bake_clip(

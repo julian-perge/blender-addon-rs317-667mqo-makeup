@@ -1285,3 +1285,137 @@ def test_removing_a_painted_player_removes_its_node_groups(armed_cache):
     appearance_collection.remove_collection(player.collection)
 
     assert [g.name for g in bpy.data.node_groups if appearance_paint_order.GROUP_KEY in g] == []
+
+
+# Issue 198: a reach limits how far a face moves towards the camera (ADR 0039). The expected depth is the formula of
+# the ADR: the depth with no reach, but at most reach * (level + 1) / 18 in front of the true depth.
+REACH = 0.05
+
+
+def cube_on_the_hand(player: scripting.Player) -> bpy.types.Object:
+    mesh = bpy.data.meshes.new("Cube")
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=8.0)
+    bm.to_mesh(mesh)
+    bm.free()
+    cube = bpy.data.objects.new("Cube", mesh)
+    scene = bpy.context.scene
+    assert scene is not None
+    scene.collection.objects.link(cube)
+    scripting.attach_to_joint(cube, player.rig, "hand.L")
+    return cube
+
+
+def painted(objects: list[bpy.types.Object], camera: bpy.types.Object, on: bool) -> dict[str, list[list[float]]]:
+    """The view depth of each corner of each object, with the paint order modifier on or off."""
+    for obj in objects:
+        evaluated_faces(obj, painted=on)
+    eye, forward = view(camera)
+    return {
+        obj.name: [[(corner - eye).dot(forward) for corner in face] for face in evaluated_faces(obj, painted=on)]
+        for obj in objects
+    }
+
+
+@pytest.mark.parametrize("orthographic", [False, True])
+def test_a_reach_limits_the_move_of_every_vertex_by_its_level(armed_cache, orthographic):
+    player = painted_player(armed_cache, 0.01)
+    cube = cube_on_the_hand(player)
+    camera = add_camera(Vector(CAMERA_PLACES[1]) * 0.01, LOOK_AT * 0.01, orthographic)
+    objects = [*player.parts, cube]
+    scripting.paint_in_client_order(player, attached=[cube])
+    true_depths = painted(objects, camera, on=False)
+    unlimited = painted(objects, camera, on=True)
+
+    assert scripting.paint_in_client_order(player, attached=[cube], reach=REACH) == []
+    limited = painted(objects, camera, on=True)
+
+    moved_less = 0
+    for obj in objects:
+        levels = evaluated_values(obj, appearance_paint_order.LEVEL_ATTRIBUTE)
+        for level, true, free, capped in zip(
+            levels, true_depths[obj.name], unlimited[obj.name], limited[obj.name], strict=True
+        ):
+            for t, f, c in zip(true, free, capped, strict=True):
+                expected = max(f, t - REACH * (level + 1) / 18)
+                assert c == pytest.approx(expected, abs=2e-5)
+                assert t - REACH - 2e-5 <= c <= t + 2e-5
+                moved_less += c > f + 1e-4
+    # The body is deeper than the reach, so the reach changes the result.
+    assert moved_less > 0
+
+
+def test_a_reach_of_18_times_the_largest_move_gives_the_result_with_no_reach(armed_cache):
+    # A face of level 0 moves at most reach / 18 (ADR 0039), and the largest move here is under one world unit.
+    player = painted_player(armed_cache, 0.01)
+    camera = add_camera(Vector(CAMERA_PLACES[0]) * 0.01, LOOK_AT * 0.01)
+    scripting.paint_in_client_order(player)
+    unlimited = painted(list(player.parts), camera, on=True)
+
+    scripting.paint_in_client_order(player, reach=1000.0)
+
+    limited = painted(list(player.parts), camera, on=True)
+    for name, faces in unlimited.items():
+        for face, capped in zip(faces, limited[name], strict=True):
+            assert capped == pytest.approx(face, abs=1e-5)
+
+
+def reach_of(obj: bpy.types.Object) -> float:
+    modifier = obj.modifiers[appearance_paint_order.MODIFIER_NAME]
+    assert isinstance(modifier, bpy.types.NodesModifier) and modifier.node_group is not None
+    return modifier.node_group.nodes[appearance_paint_order.REACH_NODE].outputs[0].default_value  # pyrefly: ignore[missing-attribute]
+
+
+def test_the_parts_and_attached_objects_of_a_player_share_its_reach_and_a_later_call_sets_it_again(armed_cache):
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    cube = cube_on_the_hand(player)
+
+    scripting.paint_in_client_order(player, attached=[cube], reach=0.2)
+    assert [reach_of(obj) for obj in [*player.parts, cube]] == pytest.approx([0.2] * 4)
+
+    scripting.paint_in_client_order(player, attached=[cube], reach=0.3)
+    assert [reach_of(obj) for obj in [*player.parts, cube]] == pytest.approx([0.3] * 4)
+
+
+def test_two_players_keep_their_own_reach(armed_cache):
+    first = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    second = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+
+    scripting.paint_in_client_order(first, reach=0.2)
+    scripting.paint_in_client_order(second)
+
+    assert reach_of(first.parts[0]) == pytest.approx(0.2)
+    # No reach is a reach larger than any move.
+    assert reach_of(second.parts[0]) > 1e20
+
+
+@pytest.mark.parametrize("reach", [0.0, -0.1, float("nan"), True])
+def test_a_reach_that_is_not_a_number_above_0_is_refused_before_any_change(armed_cache, reach):
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+
+    with pytest.raises(ValueError, match="A reach is above 0"):
+        scripting.paint_in_client_order(player, reach=reach)
+
+    assert all(appearance_paint_order.MODIFIER_NAME not in part.modifiers for part in player.parts)
+
+
+def test_a_player_painted_before_reaches_takes_the_reach_of_a_later_call(armed_cache):
+    # A file from before issue 198 has groups with no body property, and one body group with no Reach node for all
+    # players.
+    player = scripting.create_player(armed_cache, PAINTED_LOOK, brightness=BRIGHTNESS)
+    cube = cube_on_the_hand(player)
+    scripting.paint_in_client_order(player, attached=[cube])
+    for group in bpy.data.node_groups:
+        if appearance_paint_order.GROUP_KEY in group:
+            del group[appearance_paint_order.BODY_KEY]
+    modifier = player.parts[0].modifiers[appearance_paint_order.MODIFIER_NAME]
+    assert isinstance(modifier, bpy.types.NodesModifier)
+    body_group = modifier.node_group
+    assert body_group is not None
+    body_group.nodes.remove(body_group.nodes[appearance_paint_order.REACH_NODE])
+
+    assert scripting.paint_in_client_order(player, attached=[cube], reach=0.2) == []
+
+    assert [reach_of(obj) for obj in [*player.parts, cube]] == pytest.approx([0.2] * 4)
+    groups = [g for g in bpy.data.node_groups if appearance_paint_order.GROUP_KEY in g]
+    assert all(appearance_paint_order.BODY_KEY in g for g in groups)
