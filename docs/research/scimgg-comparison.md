@@ -286,7 +286,7 @@ A task guide is for a procedure that a session would otherwise work out from sev
 | `add-config-decoder` | Find the opcode table in the named client, refuse unknown opcodes and trailing bytes, record a fixture with a second reader, run `scripts/extract-config-fixtures.py` | Written |
 | `add-model-fixture` | Copy the model, write the RuneLite reference with `ModelReference.java`, never write an expected value from the code under test | Written |
 | `run-blender-tests` | Profile isolation, one test file with `scripts/test-blender.sh`, the shard variable, what the push hook covers | Written |
-| `inspect-cache` | The commands of `scripts/cache.py`, and when to trace a fixture | Waits for `scripts/cache.py` |
+| `inspect-cache` | The commands of `scripts/cache.py`, and when to trace a fixture | Written |
 | `change-region-import` | The fixture region, which tests need the cache, how to measure with `scripts/measure-region-materials.py` | Written |
 | `name-client-symbol` | `scripts/lookup-client.py`, then a row in `docs/research/client-names.tsv` | Written |
 | `hand-made-motion` | The runbook that was `docs/hand-made-motion.md` | Moved |
