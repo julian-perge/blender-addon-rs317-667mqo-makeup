@@ -135,9 +135,11 @@ def main() -> None:
             "stance holds stand, turn, walk, walk back, walk left, walk right and run, in the order the client reads "
             "them from the appearance block. attack holds Alter's accurate, aggressive, controlled and defensive "
             "clips, read as the four style buttons of the game's combat options in order (an inference from the "
-            "whip and the 2h sword, see plan 13), then block. -1 means none. An item Alter lists takes Alter's set; an item only the plugin lists takes the plugin's stance "
-            "clips and block clip. disagreements lists the items whose stance clips or block clip the plugin gives "
-            "differently, with the plugin's values; they are not checked against snapshot 430."
+            "whip and the 2h sword, see plan 13, docs/open-questions.md#players-weapon-attack-clip-order), then block. "
+            "-1 means none. An item Alter lists takes Alter's set; an item only the plugin lists takes the plugin's "
+            "stance clips and block clip. disagreements lists the items whose stance clips or block clip the plugin "
+            "gives differently, with the plugin's values; they are not checked against snapshot 430 "
+            "(docs/open-questions.md#players-weapon-clips-2017)."
         ),
         "unarmed": UNARMED,
         "disagreements": disagreements,

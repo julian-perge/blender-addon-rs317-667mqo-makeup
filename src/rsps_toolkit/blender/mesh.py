@@ -138,7 +138,8 @@ def _check_shading(source: model_source.MeshSource, flat_shaded: list[bool]) -> 
     """Raise ValueError when a face's flat or smooth shading in Blender no longer matches its source render type.
 
     Unverified: render types 1 and 3 are taken to be flat. What changing a render type does in the client is not
-    established, so a shading edit is refused instead of being written into the render type.
+    established, so a shading edit is refused instead of being written into the render type
+    (docs/open-questions.md#models-render-type-shading).
     """
     for face, (render_type, flat) in enumerate(zip(source.new_data.face_render_types, flat_shaded, strict=True)):
         if render_type < 0:

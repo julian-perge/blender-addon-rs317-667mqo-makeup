@@ -28,7 +28,7 @@ def texture_uvs(model: Model, face: int) -> tuple[UV, UV, UV] | None:
         return (0.0, 0.0), (1.0, 0.0), (0.0, 1.0)
     # The revision 170 client (ModelData.java lines 1559 to 1590, Model.java line 1370) copies only kind 0 records
     # into the drawable model and gives faces of the other kinds no texture triangle, so they use their own corners.
-    # Revision 149 itself is not checked.
+    # Revision 149 itself is not checked (docs/open-questions.md#models-texture-record-kinds).
     if model.new_data is not None and model.new_data.texture_render_types[triangle] != 0:
         return (0.0, 0.0), (1.0, 0.0), (0.0, 1.0)
 

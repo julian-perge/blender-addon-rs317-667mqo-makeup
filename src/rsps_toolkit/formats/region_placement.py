@@ -3,7 +3,7 @@ bpy.
 
 Every rule follows the 2018 Old School client (`PacketBuffer.java`, `Region.java`, `ObjectComposition.java`,
 `ModelData.java` and `Model.java`), as the spec of issue 35 lists them. Revision 149 is not checked against it, and the
-rules have no second reader.
+rules have no second reader (docs/open-questions.md#regions-revision-149-rules).
 
 The client works in game units, with y pointing down. The transform is in Blender axes, where a game point (x, y, z)
 becomes (x, z, -y), as in `model_to_object`. The client turns a model by `n` units of a turn of 2048 with

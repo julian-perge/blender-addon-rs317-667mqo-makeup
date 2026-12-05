@@ -17,7 +17,7 @@ A round-trip test (`decode(encode(m)) == m`) needs no outside source, because it
 
 ## Unverified claims stay marked
 
-A claim about how the game behaves, in code comments or docs, says where it was checked. A claim from general knowledge says it is unverified, as `GLOSSARY.md` does, until a client or game output confirms it.
+A claim about how the game behaves, in code comments or docs, says where it was checked. A claim from general knowledge says it is unverified, as `GLOSSARY.md` does, until a client or game output confirms it. A mark in `src/` names its entry in [docs/open-questions.md](docs/open-questions.md), which says what the code does meanwhile and what would settle the claim.
 
 ## Stored data survives the user's edits
 

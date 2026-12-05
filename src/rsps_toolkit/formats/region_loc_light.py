@@ -3,8 +3,9 @@ bpy.
 
 Every rule follows the 2018 Old School client (`ObjectComposition.java`, `ModelData.java` and `Region.java` in
 `runescape-client/src/main/java/` of the May 2018 RuneLite tree), as the spec of issue 105 lists them. Revision 149 is
-not checked against it. The client merges the normals of touching non-flat-shading locs before it lights them
-(`Region.applyLighting`, lines 831 to 865). This module leaves that merge out, as the spec of issue 105 decides.
+not checked against it (docs/open-questions.md#regions-revision-149-rules). The client merges the normals of touching
+non-flat-shading locs before it lights them (`Region.applyLighting`, lines 831 to 865). This module leaves that merge
+out, as the spec of issue 105 decides.
 """
 
 from collections.abc import Callable, Mapping, Sequence

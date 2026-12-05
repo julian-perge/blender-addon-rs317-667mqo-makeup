@@ -1,7 +1,8 @@
 """Which model a loc placement shows, and how its colours and textures change. Nothing here imports bpy.
 
 Every rule follows the 2018 Old School client (`ObjectComposition.java` and `ModelData.java`), as the spec of issue 35
-lists them. Revision 149 is not checked against it, and the rules have no second reader.
+lists them. Revision 149 is not checked against it, and the rules have no second reader
+(docs/open-questions.md#regions-revision-149-rules).
 """
 
 from collections.abc import Mapping, Sequence

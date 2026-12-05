@@ -7,7 +7,8 @@ from collections.abc import Sequence
 TILE_SIZE = 128
 # A walk moves 1 tile in 0.6 seconds (the owner, issue 170), and a clip plays at 50 frames in a second.
 WALK_FRAMES_PER_TILE = 30
-# A run moves 2 tiles in 0.6 seconds. This is general knowledge of the game and is not checked in the client.
+# A run moves 2 tiles in 0.6 seconds. This is general knowledge of the game and is not checked in the client
+# (docs/open-questions.md#animation-run-speed).
 RUN_FRAMES_PER_TILE = 15
 
 
