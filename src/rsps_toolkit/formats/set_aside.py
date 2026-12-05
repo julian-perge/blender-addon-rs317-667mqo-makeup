@@ -6,7 +6,7 @@ mesh with them, so import keeps them out of the mesh and export puts them back w
 
 from dataclasses import dataclass, replace
 
-from .model import Face, InvalidModelError, Model, Vertex
+from .model import Face, InvalidModelError, Model, Vertex, trusted_copy
 
 
 @dataclass(frozen=True)
@@ -54,7 +54,7 @@ def set_aside_faces(model: Model) -> tuple[Model, list[SetAsideFace]]:
             )
         )
     skins = model.face_skins
-    return replace(
+    return trusted_copy(
         model,
         faces=[model.faces[i] for i in keep],
         face_colours=[model.face_colours[i] for i in keep],

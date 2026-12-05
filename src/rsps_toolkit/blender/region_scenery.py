@@ -17,7 +17,7 @@ same comment.
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import bpy
 from mathutils import Matrix, Vector
@@ -25,7 +25,7 @@ from mathutils import Matrix, Vector
 from ..formats.colour import face_colour_to_rgb
 from ..formats.lighting import Shading
 from ..formats.loc_definition import LocDefinition
-from ..formats.model import Model
+from ..formats.model import Model, trusted_copy
 from ..formats.region_contour import own_vertices
 from ..formats.region_loc_light import loc_light, refuse_undrawn_decoration
 from ..formats.region_placement import PlacedLoc, PlacedPart
@@ -199,7 +199,7 @@ def _moved(model: Model, vertices: Sequence[tuple[float, float, float]], part: P
     A mirrored part also gets the first and last corner of each face swapped, as `ModelData.method2633` (lines 1380 to
     1390) does, because the own vertices hold the mirror already."""
     faces = [(c, b, a) for a, b, c in model.faces] if part.model.mirrored else model.faces
-    return replace(model, vertices=[(round(x), round(-z), round(y)) for x, y, z in vertices], faces=faces)
+    return trusted_copy(model, vertices=[(round(x), round(-z), round(y)) for x, y, z in vertices], faces=faces)
 
 
 def _shared_name(shown_id: int, shown: LocDefinition, part: PlacedPart) -> str:
