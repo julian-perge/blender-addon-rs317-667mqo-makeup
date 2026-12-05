@@ -14,14 +14,14 @@ Recommendations, in the order of what they save:
 
 | # | Change | What it saves | Evidence | Size |
 | --- | --- | --- | --- | --- |
-| 1 | Pin snapshot 430 in the repo and fetch it with one script. One function finds the cache, and one test marker skips without it. | 128 tests that skip in every checkout without a local cache, and every session that cannot read real data | [Cache](#1-a-pinned-cache-that-one-command-fetches) | Small |
+| 1 | Pin snapshot 430 in the repo and fetch it with one script. One function finds the cache, and one test marker skips without it. | 173 tests that skip in every checkout without a local cache, and every session that cannot read real data | [Cache](#1-a-pinned-cache-that-one-command-fetches) | Small |
 | 2 | Rewrite `AGENTS.md` as the rules of each area, with one reference file behind it. | About 80 KB of reading before a feature session, against 15 to 20 KB | [Layout](#the-layout) | Medium, docs only |
 | 3 | One current-state doc per subsystem in `docs/architecture/`. | Reading a chain of seven ADRs to learn what region import does today | [Layout](#the-layout) | Medium, in steps |
 | 4 | One command that prints a definition, a model or a group by id. | A new probe script in each session that needs to look at cache data | [Inspection](#2-one-command-to-look-at-cache-data) | Small |
 | 5 | Remember the terrain noise, and stop checking a model again on each internal copy. | The Python part of one region import falls from 2.9 s to between 1.1 and 2.2 s | [Speed](#3-three-measured-hot-spots) | Small, and one design choice |
 | 6 | A `.ignore` file for search tools. | Search hits inside 200 fixture files that each hold a line over 5,000 characters | [Search](#4-keep-searches-out-of-fixtures) | Tiny |
 | 7 | Task guides in `.agents/skills/`. | Procedures that each session works out again | [Layout](#task-guides) | Small each |
-| 8 | Tests that enforce the doc rules. | Docs that drift: 8 dead links, a module map that names 16 of 97 Python files | [Guards](#5-tests-that-keep-the-docs-true) | Small |
+| 8 | Tests that enforce the doc rules. | Docs that drift: 7 dead links, a module map that names 10 of 97 Python files | [Guards](#5-tests-that-keep-the-docs-true) | Small |
 | 9 | A register of open questions. | About 110 lines that mark a claim as unverified, spread over code, research, ADRs and specs | [Layout](#facts-and-open-questions) | Medium |
 | 10 | Build the seam normal merge of touching locs, with Scim.GG as a second reading. | A visible lighting seam that ADR 0027 left for a follow-up issue | [Rendering](#6-rendering-gaps) | Medium |
 
@@ -31,7 +31,8 @@ Recommendations, in the order of what they save:
 - The measurements ran in a Linux cloud container, with snapshot 430 downloaded from OpenRS2. The scripts were scratch files and are not in the repo.
 - Blender is not installed there. No Blender test ran, and no time inside Blender was measured. The region timings below cover the Python that runs before Blender builds objects, with `bpy` replaced by a stand-in.
 - Both clones are shallow. The history of Scim.GG's agent docs is not visible, so this report describes its layout as it stands and does not say how it got there.
-- The source of the `agent-skills` commands was not readable. The layout below therefore leaves every file that those commands may read where it is.
+- The source of the `agent-skills` commands was not readable. The layout below therefore leaves every file that those commands may read where it is. The source of agent-skills 0.20.0 now settles what they read: the `agent-skills` CLI reads `docs/agents/workflow.md` and the `## Workflow` block of `AGENTS.md` or `CLAUDE.md`, and it names the first of `CODING_STANDARDS.md`, `AGENTS.md` and `CLAUDE.md` as the standard. It reads no other file of `docs/agents/`. The `/agent-skills:setup-workflow` command also checks and rewrites `docs/agents/issue-tracker.md`.
+- This report lands under the rules of `docs/agents/workflow.md` on `main`: one task issue for each pull request, and a review decision comment, without which `agent-skills land` refuses to merge.
 
 ## Why Scim.GG loads fast and draws right
 
@@ -54,7 +55,7 @@ Scim.GG's decoders are a port of rs-map-viewer and RuneLite, as its `THIRD_PARTY
 Tests that read snapshot 430 skip unless `RSPS_SNAPSHOT_430_CACHE` names a local folder. The repo names OpenRS2 as the source and holds no command that fetches the cache. The same skip rule is written again in 11 test files.
 
 - 23 unit test cases skip without the cache. With it, the unit suite goes from `2153 passed, 35 skipped` to `2176 passed, 12 skipped`. The other 12 skips have other causes.
-- About 105 of the 844 Blender test functions need the cache: all 51 of `test_npc.py`, 27 of 85 in `test_region_import.py` and 23 of 77 in `test_scripting.py`. These were counted by reading the test files, because Blender tests cannot be collected without Blender. The region fixtures hold the loc definitions and not the models of those locs, so a test that builds scenery needs the cache.
+- 105 of the 844 Blender test functions need the cache, and they collect as 150 of the 1,296 Blender tests: all 51 of `test_npc.py`, 27 of 85 in `test_region_import.py`, 23 of 77 in `test_scripting.py`, 3 of 97 in `test_appearance_clip.py` and 1 of 12 in `test_region_files.py`. These were counted later, by collecting the tests in Blender with `RSPS_SNAPSHOT_430_CACHE` unset. The region fixtures hold the loc definitions and not the models of those locs, so a test that builds scenery needs the cache.
 - A cloud session, a new worktree and a new contributor all start in that state, and none of them can look at real data.
 
 The download takes 11 seconds, and the `main_file_cache.dat2` it gives has the SHA-256 that the files in `src/rsps_toolkit/data/` already record.
@@ -63,7 +64,7 @@ The download takes 11 seconds, and the `main_file_cache.dat2` it gives has the S
 
 - A feature session is told to read `AGENTS.md` (3 KB), the workflow (17 KB), the architecture doc (3.5 KB), the coding standards (2.9 KB), the glossary (22 KB), the testing doc (4.7 KB), the model format findings (24 KB) and the ADRs of its area. That is about 80 KB before it opens a source file. A Scim.GG session reads `AGENTS.md` (9.7 KB), one section of a 24 KB reference and one task guide of 3 to 9 KB.
 - No doc says what a subsystem does today. To learn the current region import, a session reads ADR 0017, then 0022, 0023, 0024, 0027, 0033 and 0034, several of which amend earlier ones, and then the specs.
-- `docs/agents/architecture.md` describes the modules "as the modules stand on 2026-11-09" and names 16 of the 97 Python files under `src/rsps_toolkit/`. It says nothing about the cache reader, cache profiles, NPCs, animation, scripting or the glTF export.
+- `docs/agents/architecture.md` describes the modules "as the modules stand on 2026-11-09" and names 10 of the 97 Python files under `src/rsps_toolkit/`. It says nothing about the cache reader, cache profiles, NPCs, animation, scripting or the glTF export.
 - Rules that every area needs have no single home. The axis rule is in `blender/axes.py` and in `docs/animation-workflow.md`. The index and group numbers of the cache are constants in many modules, and `CONFIG_INDEX = 2` is defined in four of them.
 - Research files are named partly by issue (`82-gltf-export.md`, 135 KB) and partly by topic, so a search by subject misses some.
 
@@ -73,9 +74,9 @@ The repo has generators and one round-trip script, and no command that answers "
 
 ### Docs point outside the repo
 
-- 204 references name a `<scratch folder ...>`, 98 of them in `82-gltf-export.md`, across 16 dated folders. 26 live docs name material that exists only on the owner's machine.
-- 17 pointers have the form `git show <sha>:<path>` and name two commits. A shallow clone, which is what a cloud session gets, holds neither.
-- 8 of 452 relative links are dead: 7 in `tasks/old/` and 1 in `docs/hand-made-motion.md`.
+- 204 references name a `<scratch folder ...>`, 182 of them (on 98 lines) in `82-gltf-export.md`. 19 of them name one of 15 dated folders, and 185 name no folder. 26 live docs name material that exists only on the owner's machine.
+- 29 pointers have the form `git show <sha>:<path>` and name two commits, 17 of them outside `spec/old/` and `tasks/old/`. A shallow clone, which is what a cloud session gets, holds neither.
+- 7 of 451 relative links are dead, all of them in `tasks/old/`.
 
 A session cannot tell from such a pointer that its target is absent until it has tried.
 
@@ -90,7 +91,7 @@ A session cannot tell from such a pointer that its target is absent until it has
 Scim.GG's pattern has four parts, and all four are small:
 
 - **A pin in the repo.** `scripts/pinnedCache.ts:39-50` holds the OpenRS2 id, the build, the size and the SHA-256 of `disk.zip`. For this repo: id 430, build 149, `disk.zip` of 39,546,930 bytes with SHA-256 `5dfd3dc88b49b5e0269267c88b68bbb8d57c5a7539e49a97c564daa8e40ae7d8`, and `keys.zip` of 210,296 bytes with SHA-256 `cbcdaa63ad8a8fdf125835b93894cc52056471849b316f6cf797cdea3792e796`. Both come from `https://archive.openrs2.org/caches/runescape/430/`.
-- **A fetch script.** `scripts/setup.ts`, with `scripts/fetch-cache.ts`, downloads, checks the size and then the hash, never deletes a file that fails the check, and moves the result into place in one rename. `--check` uses no network, lists what is missing and exits 1. Here a `scripts/fetch-cache.py` would unpack `cache/` and `keys/` side by side into a git-ignored folder, which is the layout `formats/region.py` already expects.
+- **A fetch script.** `scripts/setup.ts`, with `scripts/fetch-cache.ts`, downloads, checks the size and then the hash, deletes a download that fails the check but never a file that was already in place, and moves the result into place in one rename. `--check` uses no network, lists what is missing and exits 1. Here a `scripts/fetch-cache.py` would unpack `cache/` and `keys/` side by side into a git-ignored folder, which is the layout `formats/region.py` already expects.
 - **One function that finds the cache.** `src/test/helpers/real-cache.ts` looks at an environment variable, then at the nearest cache folder at or above the working folder, then at the main checkout through `git rev-parse --git-common-dir`. The last step lets every worktree share one copy, and this repo's workflow uses worktrees.
 - **One skip rule.** A skip prints one line that names the command that fixes it. `SCIM_REQUIRE_REAL_CACHE=1` turns each skip into a failure, so a run that claims cache coverage cannot pass by skipping. Here that is one marker in `tests/conftest.py` in place of 11 copies, and a variable such as `RSPS_REQUIRE_CACHE=1` for the push hook.
 
@@ -121,8 +122,8 @@ A staged run of region 48_50 (1,874 placements, 201 distinct models) put the tim
 
 Measured and not worth a change:
 
-- An "open once" cache object. One definition read costs 18 to 39 ms because the whole config group is unpacked each time, and a new store with its reference table costs 5 to 42 ms. That adds up only in loops. `CacheClip.sequence_bytes()` unpacks the whole sequence group on each call (21 ms), and both `read_sequence` and `pose_vertices` call it. The 14 places that build a `Js5Store` are a clarity problem, not a speed problem.
-- A shared fixture for the synthetic cache of the Blender tests. 306 tests build it, and one build takes 5 ms.
+- An "open once" cache object. One definition read costs 18 to 39 ms because the whole config group is unpacked each time, and a new store costs nothing until its first read, which unpacks the reference table of an index in 0.1 to 28 ms. That adds up only in loops. `CacheClip.sequence_bytes()` unpacks the whole sequence group on each call (21 ms), and both `read_sequence` and `pose_vertices` call it. The 14 places that build a `Js5Store` are a clarity problem, not a speed problem.
+- A shared fixture for the synthetic cache of the Blender tests. 420 tests build it, and one build takes 5 ms.
 - The lighting pass (21%) has no cheap fix that was found.
 
 The owner's machine imports region 51_49 in 6 to 9 seconds (ADR 0033). How that splits between Python and Blender is not known, so the gain inside Blender will be smaller than the table suggests.
@@ -226,7 +227,7 @@ scripts/
 
 Three choices in this tree differ from Scim.GG on purpose:
 
-- **No code maps inside `src/`.** Scim.GG keeps a `README.md` beside the code of 4 of its 10 encounters. Blender ships everything under `src/rsps_toolkit/`, so the maps go in `docs/architecture/`.
+- **No code maps inside `src/`.** Scim.GG keeps a `README.md` beside the code of 4 of the 9 encounter folders in `src/encounters/`. Blender ships everything under `src/rsps_toolkit/`, so the maps go in `docs/architecture/`.
 - **One open questions file, not one per subject.** Scim.GG has one per encounter because each encounter has many. Here most subsystems have a handful.
 - **ADRs stay.** Scim.GG has no decision log, and its policy files hold only the current choice. The ADRs here hold the options that lost and why, which stops a session from proposing them again. The subsystem docs link the ADRs in force and remove the need to read them in order.
 
@@ -239,7 +240,7 @@ Three choices in this tree differ from Scim.GG on purpose:
 | `docs/agents/architecture.md`, Module design | `docs/architecture/README.md` | Rewritten as the current state, with no dates, and with every Python file |
 | `docs/agents/testing.md` | `docs/agent-reference.md`, sections Tests and Reference data | The fixture recipes become a task guide |
 | `docs/agents/blender.md` | `docs/agent-reference.md`, section Blender | |
-| `docs/agents/workflow.md`, `issue-tracker.md` | Stay | `agent-skills land` reads `## Checks` and `## Unattended run` from this path |
+| `docs/agents/workflow.md`, `issue-tracker.md` | Stay | `agent-skills land` reads `## Checks` and `## Evidence paths` from this path, and `agent-skills brief` reads every section, `## Unattended run` included |
 | `CODING_STANDARDS.md` | Stays, and gains the source table | The review stage names it as the standard |
 | `docs/research/model-formats.md` | Stays as the facts file for models | Its source table moves to `CODING_STANDARDS.md` |
 | `docs/research/13-npc-rigs.md`, `160-npc-clips.md`, `67-shared-scenery-materials.md`, `82-gltf-export.md` | The same files without the issue number | The findings of `82-gltf-export.md` go into `docs/architecture/export.md`, and the 135 KB log stays as research |
@@ -304,7 +305,7 @@ Task guides: add a config decoder, add a model fixture, run Blender tests, inspe
 
 ## Layers
 
-- `formats/`, `animation/` and `presets.py` never import `bpy`. `blender/` holds everything that does. [architecture.md]
+- `formats/`, `animation/` and `presets.py` never import `bpy`. `blender/` holds everything that does. [architecture.md for `formats/` and `presets.py`; the code only for `animation/`]
 - The package `__init__.py` imports the Blender layer inside `register()`. `test_package_imports_without_bpy` checks it.
 - A script of another repo enters through `blender/scripting.py` only. [ADR 0031]
 - Before you add a module, read "Where changes belong" in the architecture index.
@@ -371,7 +372,7 @@ Each step is one issue and is useful without the next.
 2. The cache pin, `scripts/fetch-cache.py`, one finder and one marker.
 3. `scripts/cache.py`.
 4. The terrain noise, and the terrain that is loaded twice.
-5. `docs/agent-reference.md` from the three agent docs, and the new `AGENTS.md`. Check first what `agent-skills` reads from either file.
+5. `docs/agent-reference.md` from the three agent docs, and the new `AGENTS.md`. agent-skills 0.20.0 reads the `## Workflow` block of `AGENTS.md` and none of the three agent docs.
 6. `docs/architecture/README.md` with the module map and "Where changes belong", and the test that keeps the map complete.
 7. One subsystem doc per pull request, regions first because its ADR chain is the longest.
 8. `open-questions.md`, filled from the marks of one subsystem at a time.
@@ -383,6 +384,5 @@ Each step is one issue and is useful without the next.
 
 - Time inside Blender, and the Blender suite. Blender was not installed where this ran.
 - How the owner's 6 to 9 seconds for a region splits between Python and Blender.
-- What `agent-skills` reads from `AGENTS.md` and `docs/agents/`. Step 5 depends on it.
 - Whether the two commits behind the `git show` pointers exist in a full clone. They are missing from a shallow one.
 - Scim.GG's rendering was compared by reading its code, not by drawing the same model in both.
