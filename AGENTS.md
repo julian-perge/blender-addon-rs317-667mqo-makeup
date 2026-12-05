@@ -2,7 +2,7 @@
 
 An extension for Blender 5.2 or later that imports, edits and exports RuneScape client models.
 
-Task guides: [add a config decoder](.agents/skills/add-config-decoder/SKILL.md), [add a model fixture](.agents/skills/add-model-fixture/SKILL.md), [run Blender tests](.agents/skills/run-blender-tests/SKILL.md), [change region import](.agents/skills/change-region-import/SKILL.md), [name a client symbol](.agents/skills/name-client-symbol/SKILL.md) and [key a motion by hand](.agents/skills/hand-made-motion/SKILL.md). Start with the guide for the task.
+Task guides: [add a config decoder](.agents/skills/add-config-decoder/SKILL.md), [add a model fixture](.agents/skills/add-model-fixture/SKILL.md), [run Blender tests](.agents/skills/run-blender-tests/SKILL.md), [inspect the cache](.agents/skills/inspect-cache/SKILL.md), [change region import](.agents/skills/change-region-import/SKILL.md), [name a client symbol](.agents/skills/name-client-symbol/SKILL.md) and [key a motion by hand](.agents/skills/hand-made-motion/SKILL.md). Start with the guide for the task.
 
 Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a pull request](.agents/skills/review-pull-request/SKILL.md), [merge a pull request](.agents/skills/merge-pull-request/SKILL.md) and [run unattended](.agents/skills/unattended-run/SKILL.md).
 
