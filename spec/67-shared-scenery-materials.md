@@ -75,7 +75,7 @@ prek run --all-files
 
 ## Project structure
 
-See [AGENTS.md](../AGENTS.md) and [Architecture](../docs/agents/architecture.md). The files of this spec:
+See [AGENTS.md](../AGENTS.md) and [Architecture](../docs/agent-reference.md#layers). The files of this spec:
 
 - `src/rsps_toolkit/blender/mesh.py`: the `materials` argument, the `MaterialKey` alias and the `stacked` part of the key.
 - `src/rsps_toolkit/blender/region_scenery.py`: one dict for each `scenery_objects` call.

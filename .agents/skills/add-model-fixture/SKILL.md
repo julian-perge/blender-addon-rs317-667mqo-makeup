@@ -5,7 +5,7 @@ description: Add a real model to tests/fixtures/models and write its expected va
 
 # Add a model fixture
 
-Read [Tests and reference data](../../../docs/agents/testing.md) for where each fixture set comes from.
+Read [Fixture provenance](../../../docs/agent-reference.md#fixture-provenance) for where each fixture set comes from.
 
 ## Steps
 

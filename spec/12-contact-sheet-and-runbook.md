@@ -92,7 +92,7 @@ Each of these cancels the operator with an error message that names the bad valu
 
 ## Commands
 
-Build and verify commands are in [AGENTS.md](../AGENTS.md). Test commands are in [Tests and reference data](../docs/agents/testing.md).
+Build and verify commands are in [AGENTS.md](../AGENTS.md). Test commands are in [Tests and reference data](../docs/agent-reference.md#tests).
 
 ```bash
 prek run --all-files
@@ -116,7 +116,7 @@ BLENDER_USER_RESOURCES="$PWD/.blender-test-profile" scripts/test-blender.sh test
 
 ## Code style
 
-The operator follows [CODING_STANDARDS.md](../CODING_STANDARDS.md) and [Architecture and compatibility](../docs/agents/architecture.md): `bpy` code stays in `blender/`, the module name has the `appearance_` prefix, and new code adds no pyrefly baseline entry. Operator naming follows the existing player operators (`RSPS_OT_contact_sheet`, `rsps.contact_sheet`).
+The operator follows [CODING_STANDARDS.md](../CODING_STANDARDS.md) and [Architecture and compatibility](../docs/agent-reference.md#layers): `bpy` code stays in `blender/`, the module name has the `appearance_` prefix, and new code adds no pyrefly baseline entry. Operator naming follows the existing player operators (`RSPS_OT_contact_sheet`, `rsps.contact_sheet`).
 
 ## Testing strategy
 

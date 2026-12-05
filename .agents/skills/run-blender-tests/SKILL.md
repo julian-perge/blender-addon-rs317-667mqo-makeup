@@ -47,4 +47,4 @@ RSPS_REQUIRE_CACHE=1 uv run pytest
 
 A test with a model whose faces repeat a vertex carries `@pytest.mark.timeout(10, method="thread")`. The thread method ends the whole Blender run with exit code 1. No timeout stops a hang inside a bmesh call: stop that Blender by hand.
 
-For installed-extension checks and cache round trips, read [Blender execution and packaging](../../../docs/agents/blender.md).
+For installed-extension checks and cache round trips, read [Every task](../../../docs/agent-reference.md#every-task) in the agent reference.

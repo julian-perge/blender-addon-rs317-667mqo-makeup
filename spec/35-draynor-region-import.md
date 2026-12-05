@@ -140,7 +140,7 @@ The import puts the level 0 placements in the order of the landscape file, becau
 
 ## Commands
 
-Build and verify commands are in [AGENTS.md](../AGENTS.md). Test commands are in [Tests and reference data](../docs/agents/testing.md).
+Build and verify commands are in [AGENTS.md](../AGENTS.md). Test commands are in [Tests and reference data](../docs/agent-reference.md#tests).
 
 ```bash
 prek run --all-files
@@ -176,7 +176,7 @@ RSPS_SNAPSHOT_430_CACHE=<path to cache> BLENDER_USER_RESOURCES="$PWD/.blender-te
 
 ## Code style
 
-Follow [CODING_STANDARDS.md](../CODING_STANDARDS.md) and [Architecture and compatibility](../docs/agents/architecture.md). `formats/` stays pure. Blender code goes in `blender/`, in modules with the `region_` prefix. New code adds no pyrefly baseline entry. Operator naming follows `import_scene.rs_item`.
+Follow [CODING_STANDARDS.md](../CODING_STANDARDS.md) and [Architecture and compatibility](../docs/agent-reference.md#layers). `formats/` stays pure. Blender code goes in `blender/`, in modules with the `region_` prefix. New code adds no pyrefly baseline entry. Operator naming follows `import_scene.rs_item`.
 
 ## Testing strategy
 

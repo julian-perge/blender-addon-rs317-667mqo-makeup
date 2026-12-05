@@ -67,7 +67,7 @@ All functions below are in `rsps_toolkit.blender.scripting`. `folder` is the cac
 - `scripts/lookup-client.py` prints the path of a note with `/` on every system.
 - `scripts/test-blender.sh` joins PYTHONPATH with the separator of the system and gives Blender Windows paths on Windows. The number of copies comes from `nproc` when `getconf` has no `_NPROCESSORS_ONLN`.
 - Each Blender test that fails only on Windows is fixed in the test when the code is right, and in the code when the code is wrong on Windows. The task records which is which.
-- [docs/agents/testing.md](../docs/agents/testing.md) says how to run the tests on Windows.
+- [docs/agent-reference.md](../docs/agent-reference.md#commands) says how to run the tests on Windows.
 
 ### 2. Render style on Blender 5 (gap k)
 
@@ -174,7 +174,7 @@ scripting.import_region(folder, x, y, **the same keywords) -> Regions
 
 ## Code style
 
-The Python follows [CODING_STANDARDS.md](../CODING_STANDARDS.md) and [docs/agents/architecture.md](../docs/agents/architecture.md): `formats/` imports no `bpy`, and the new Blender modules keep the flat folder with the prefix of their feature.
+The Python follows [CODING_STANDARDS.md](../CODING_STANDARDS.md) and [docs/agent-reference.md](../docs/agent-reference.md#layers): `formats/` imports no `bpy`, and the new Blender modules keep the flat folder with the prefix of their feature.
 
 ## Testing strategy
 

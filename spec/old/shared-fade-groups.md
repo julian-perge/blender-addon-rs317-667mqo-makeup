@@ -54,7 +54,7 @@ User: an animator who bakes clips onto players in Blender, and the owner, who is
 
 ## Commands
 
-Build and verify commands are in [AGENTS.md](../../AGENTS.md) (`Every task`, `Build commands`) and [Tests and reference data](../../docs/agents/testing.md). This work adds no command.
+Build and verify commands are in [AGENTS.md](../../AGENTS.md) (`Every task`, `Build commands`) and [Tests and reference data](../../docs/agent-reference.md#tests). This work adds no command.
 
 ```bash
 prek run --all-files
@@ -62,7 +62,7 @@ prek run --all-files
 
 ## Project Structure
 
-Source stays in `src/rsps_toolkit/blender/` (the files in Code sites). Tests go in `tests/blender/test_appearance_clip.py`, beside the existing fade tests. The new clip fixture goes in `tests/fixtures/animation149/` with its README entry. The architecture is in [docs/agents/architecture.md](../../docs/agents/architecture.md).
+Source stays in `src/rsps_toolkit/blender/` (the files in Code sites). Tests go in `tests/blender/test_appearance_clip.py`, beside the existing fade tests. The new clip fixture goes in `tests/fixtures/animation149/` with its README entry. The architecture is in [docs/agent-reference.md](../../docs/agent-reference.md#layers).
 
 ## Code Style
 
@@ -76,7 +76,7 @@ Follow [CODING_STANDARDS.md](../../CODING_STANDARDS.md) and the existing style o
 - Sequence 1994 (alpha-1994 fixture), baked both ways, makes one fade material, and every polygon matches the client on the checked frames.
 - The split case needs a second clip that fades labels differently. No fixture has one, so the work adds one: a player clip from snapshot 430 with an alpha transform whose fades differ by label, picked reproducibly as the three alpha fixtures were (seeded sample from the player clips with alpha transforms), exported and recorded with the existing fixture scripts, with its README entry. The test bakes sequence 1994 and that clip as two bone strips, checks both strips' frames against the client, checks the groups split, and checks the player is unedited.
 - Prior art: the shape-key and bone fade tests, the duplicated-player fade test, and the tests for clips without fades and for removing a player's fade materials (`tests/blender/test_appearance_clip.py`, from `test_a_shape_key_bake_fades_faces_as_the_client_does`).
-- Tests run through the Blender runner in [docs/agents/blender.md](../../docs/agents/blender.md).
+- Tests run through the Blender runner in [docs/agent-reference.md](../../docs/agent-reference.md#every-task).
 
 ## Boundaries
 
