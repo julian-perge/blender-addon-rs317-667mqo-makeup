@@ -28,6 +28,7 @@ MARK = re.compile(
 POINTER = re.compile(re.escape(REGISTER) + r"#([a-z0-9]+(?:-[a-z0-9]+)*)")
 POINTER_REACH = 3
 ENTRY_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+MARKED_SUFFIXES = (".py", ".json")
 
 
 @dataclass(frozen=True)
@@ -141,10 +142,11 @@ def source_faults(sources: dict[str, str], register_text: str) -> list[str]:
     return faults
 
 
-def python_sources(root: Path) -> dict[str, str]:
+def marked_sources(root: Path) -> dict[str, str]:
     return {
         file.relative_to(root).as_posix(): file.read_text(encoding="utf-8")
-        for file in sorted((root / "src").rglob("*.py"))
+        for file in sorted((root / "src").rglob("*"))
+        if file.suffix in MARKED_SUFFIXES
     }
 
 
@@ -158,6 +160,8 @@ MADE_UP_REGISTER = (
     "Settles: the client class that reads them.\n\n"
     + "".join(f"## {name}\n\nNo open question.\n\n" for name in SUBSYSTEMS[2:])
 )
+MADE_UP_JSON_REGISTER = MADE_UP_REGISTER.replace("src/a.py", "src/data/a.json")
+MADE_UP_ROWS = ",".join(f'"{number}":{{"name":"row {number}"}}' for number in range(2000))
 MADE_UP_SOURCE = "# The order is unverified against the client (docs/open-questions.md#models-skin-order).\nORDER = 1\n"
 
 
@@ -166,9 +170,10 @@ def test_the_register_has_the_eight_sections_and_every_entry_is_whole() -> None:
 
 
 def test_every_unverified_mark_in_src_names_an_entry_and_every_entry_is_named_by_one() -> None:
-    sources = python_sources(REPO)
+    sources = marked_sources(REPO)
 
-    assert any(source_marks(text) for text in sources.values())
+    assert any(source_marks(text) for path, text in sources.items() if path.endswith(".py"))
+    assert any(source_marks(text) for path, text in sources.items() if path.endswith(".json"))
     assert source_faults(sources, (REPO / REGISTER).read_text(encoding="utf-8")) == []
 
 
@@ -181,6 +186,37 @@ def test_the_register_lists_every_phrase_that_marks_an_unverified_claim() -> Non
 def test_a_made_up_register_and_a_mark_that_points_to_its_entry_have_no_fault() -> None:
     assert register_faults(MADE_UP_REGISTER) == []
     assert source_faults({"src/a.py": MADE_UP_SOURCE}, MADE_UP_REGISTER) == []
+
+
+def test_the_scan_reads_the_python_files_and_the_json_files_under_src(tmp_path: Path) -> None:
+    (tmp_path / "src" / "data").mkdir(parents=True)
+    (tmp_path / "src" / "a.py").write_text("ORDER = 1\n", encoding="utf-8")
+    (tmp_path / "src" / "data" / "a.json").write_text('{"note":"A note."}\n', encoding="utf-8")
+    (tmp_path / "src" / "data" / "a.bin").write_bytes(b"\xff\xfe")
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "b.py").write_text("ORDER = 2\n", encoding="utf-8")
+
+    assert marked_sources(tmp_path) == {"src/a.py": "ORDER = 1\n", "src/data/a.json": '{"note":"A note."}\n'}
+
+
+def test_a_note_of_a_json_file_that_points_to_its_entry_on_the_same_long_line_has_no_fault() -> None:
+    note = "The order is unverified against the client (docs/open-questions.md#models-skin-order). 0 means none."
+    source = f'{{\n"source":"A table",\n"note":"{note}","rows":{{{MADE_UP_ROWS}}}\n}}\n'
+
+    assert [(mark.line, mark.ids) for mark in source_marks(source)] == [(3, ("models-skin-order",))]
+    assert source_faults({"src/data/a.json": source}, MADE_UP_JSON_REGISTER) == []
+
+
+def test_a_note_of_a_json_file_without_a_pointer_is_reported_with_its_file_and_line() -> None:
+    source = (
+        f'{{\n"source":"A table",\n"note":"The order is an inference from two rows.","rows":{{{MADE_UP_ROWS}}}\n}}\n'
+    )
+
+    assert source_faults({"src/data/a.json": source}, MADE_UP_JSON_REGISTER) == [
+        "src/data/a.json:3: the unverified mark names no entry as docs/open-questions.md#<id> on its line or the "
+        "next 3 lines",
+        "docs/open-questions.md: the entry models-skin-order is named by no unverified mark in src/",
+    ]
 
 
 def test_a_mark_without_a_pointer_is_reported_with_its_file_and_line() -> None:

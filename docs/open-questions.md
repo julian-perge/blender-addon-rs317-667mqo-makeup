@@ -10,11 +10,11 @@ An entry is a heading with an id, then three lines:
 
 An id starts with the name of its section. The sections are the eight subsystems. A section with no entry says so in one line.
 
-A mark is a comment or a docstring in `src/` that says a claim was not checked against a source. A mark names its entry as `docs/open-questions.md#<id>`, on the line where the mark starts or on one of the next 3 lines.
+A mark is text in `src/` that says a claim was not checked against a source. It is a comment or a docstring of a Python file, or a note of a shipped data file, which is a JSON file. A mark names its entry as `docs/open-questions.md#<id>`, on the line where the mark starts or on one of the next 3 lines. A note of a data file is one line, so its pointer is in the note itself. When a generator in `scripts/` writes the data file, the text of the generator has the same pointer.
 
-A mark is found by one of these phrases, in any letter case: `unverified`, `not verified`, `not been verified`, `never verified`, `not checked`, `not been checked`, `never checked`, `not confirmed`, `not been confirmed`, `never confirmed` and `an inference`. A phrase can wrap onto the next line. A comment in `src/` that means something else uses other words.
+A mark is found by one of these phrases, in any letter case: `unverified`, `not verified`, `not been verified`, `never verified`, `not checked`, `not been checked`, `never checked`, `not confirmed`, `not been confirmed`, `never confirmed` and `an inference`. A phrase can wrap onto the next line. Text in `src/` that means something else uses other words.
 
-`tests/unit/test_docs_open_questions.py` checks both directions. Each mark names an entry. Each pointer names an entry that exists. Each entry has its three lines, is named by a mark, and names the file of each mark that points to it.
+`tests/unit/test_docs_open_questions.py` reads each Python file and each JSON file under `src/` and checks both directions. Each mark names an entry. Each pointer names an entry that exists. Each entry has its three lines, is named by a mark, and names the file of each mark that points to it.
 
 When a source settles a question, cite the source in the code, remove the mark and its pointer, and delete the entry.
 
@@ -96,7 +96,7 @@ Settles: The model of each of these kits, compared with the makeover images of t
 
 Unknown: Whether the game gave each weapon the same stance clips and attack clips in July 2017 as the tables of 2024 and 2026 give it.
 
-Meanwhile: `src/rsps_toolkit/formats/weapon_clips.py` reads `data/weapon_clips.json`, which `scripts/generate-weapon-clips.py` writes from the two tables ([ADR 0014](adr/0014-weapon-clips-come-from-alter-then-the-plugin.md)).
+Meanwhile: `src/rsps_toolkit/formats/weapon_clips.py` reads `src/rsps_toolkit/data/weapon_clips.json`, which `scripts/generate-weapon-clips.py` writes from the two tables ([ADR 0014](adr/0014-weapon-clips-come-from-alter-then-the-plugin.md)). The note in the header of the data file has a mark for the items that the two tables give different clips, because nobody compared them with snapshot 430.
 
 Settles: A record of the appearance blocks that a server of 2017 sent, or a weapon table of a server of 2017. The client cannot settle it, because no cache holds a weapon to clip table ([weapon stance sets](research/weapon-stance-sets.md), sections 1 and 3).
 
@@ -104,7 +104,7 @@ Settles: A record of the appearance blocks that a server of 2017 sent, or a weap
 
 Unknown: Whether the four attack clips of Alter's table are the clips of the four combat style buttons of the game, in the order of the buttons.
 
-Meanwhile: `src/rsps_toolkit/formats/weapon_clips.py` numbers the four clips as the style buttons in order, then the block clip. The reading fits the whip and the 2h sword ([ADR 0014](adr/0014-weapon-clips-come-from-alter-then-the-plugin.md)).
+Meanwhile: `src/rsps_toolkit/formats/weapon_clips.py` numbers the four clips as the style buttons in order, then the block clip. The note in the header of `src/rsps_toolkit/data/weapon_clips.json` states the same order. The reading fits the whip and the 2h sword ([ADR 0014](adr/0014-weapon-clips-come-from-alter-then-the-plugin.md)).
 
 Settles: The code of Alter that uses the four fields for the combat styles, or the combat options of more weapons in the game compared with their clips.
 
@@ -114,7 +114,7 @@ Settles: The code of Alter that uses the four fields for the combat styles, or t
 
 Unknown: Whether each attack, flinch and death clip that the AnotherScape models mod gives an NPC id was the clip of that NPC in July 2017.
 
-Meanwhile: `src/rsps_toolkit/formats/npc_clips.py` reads `data/npc_clips.json`, which `scripts/generate-npc-clips.py` writes from the mod and snapshot 430. The mod reads a current cache ([ADR 0030](adr/0030-npc-clips-come-from-the-anotherscape-models-mod.md)).
+Meanwhile: `src/rsps_toolkit/formats/npc_clips.py` reads `src/rsps_toolkit/data/npc_clips.json`, which `scripts/generate-npc-clips.py` writes from the mod and snapshot 430. The note in the header of the data file has the mark for every clip. The mod reads a current cache ([ADR 0030](adr/0030-npc-clips-come-from-the-anotherscape-models-mod.md)).
 
 Settles: A source of 2017 that names the sequences of each NPC, such as a server table, or a check of each clip by eye, as the owner did for the green dragon 260 and the giant spider 2477.
 
@@ -124,7 +124,7 @@ Settles: A source of 2017 that names the sequences of each NPC, such as a server
 
 Unknown: Whether one client tick of revision 149 lasts 20 ms, as the clock of revision 1 does.
 
-Meanwhile: `src/rsps_toolkit/blender/appearance_clip.py` sets `CLIP_FPS` to 50, so one Blender frame is one client tick.
+Meanwhile: `src/rsps_toolkit/blender/appearance_clip.py` sets `CLIP_FPS` to 50, so one Blender frame is one client tick. The docstring of `bake_clip` in `src/rsps_toolkit/blender/scripting.py` states the same tick.
 
 Settles: The main loop of the class `client` in gamepack 149, and the delay that it passes to its timer for each cycle. Lead: the 2018 source has a client cycle of 20 ms ([glTF export research](research/82-gltf-export.md)).
 
