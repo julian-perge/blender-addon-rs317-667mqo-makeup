@@ -27,6 +27,7 @@ from rsps_toolkit.blender import (
 from rsps_toolkit.blender.axes import game_to_blender
 from rsps_toolkit.blender.face_materials import srgb_to_linear
 from rsps_toolkit.formats import decode, face_colour_to_rgb
+from rsps_toolkit.formats import region as region_module
 from rsps_toolkit.formats.appearance_look import Look, look_preset
 from rsps_toolkit.formats.appearance_preset import loads_preset
 from rsps_toolkit.formats.cache_profile import shared_profile
@@ -725,6 +726,52 @@ def test_a_region_that_the_cache_lacks_is_refused_before_the_regions_before_it_a
         scripting.import_regions(region_cache, [(48, 50), (20, 20)], brightness=0.8)
 
     assert len(bpy.data.collections) == 0
+
+
+@pytest.fixture
+def terrain_loads(monkeypatch) -> list[tuple[int, int]]:
+    loads: list[tuple[int, int]] = []
+    real_assemble = region_module.assemble_terrain
+
+    def counted(x, y, groups):
+        loads.append((x, y))
+        return real_assemble(x, y, groups)
+
+    monkeypatch.setattr(region_module, "assemble_terrain", counted)
+    return loads
+
+
+def test_a_scripted_region_build_loads_the_terrain_of_the_region_once(region_cache, terrain_loads):
+    regions = scripting.import_region(region_cache, 48, 50, brightness=0.8, origin_tile=ORIGIN_TILE)
+    regions.tile_point(*ORIGIN_TILE)
+    regions.tile_point(WEST, SOUTH)
+
+    assert terrain_loads == [(48, 50)]
+
+
+@needs_snapshot_430
+def test_a_scripted_build_of_two_regions_loads_the_terrain_of_each_region_once(terrain_loads):
+    regions = scripting.import_regions(SNAPSHOT_430, [(48, 50), (49, 50)], brightness=0.8, origin_tile=(WEST, SOUTH))
+    regions.tile_point(WEST + 64 + 3, SOUTH + 5)
+
+    assert sorted(terrain_loads) == [(48, 50), (49, 50)]
+
+
+def test_a_saved_region_that_is_used_again_loads_no_terrain_until_a_tile_point_needs_it(
+    region_cache, tmp_path, terrain_loads
+):
+    saved = tmp_path / "saved"
+    scripting.import_region(region_cache, 48, 50, brightness=0.8, saved_folder=saved)
+    bpy.ops.wm.read_homefile(use_empty=True)
+    terrain_loads.clear()
+
+    again = scripting.import_region(region_cache, 48, 50, brightness=0.8, saved_folder=saved)
+
+    assert again.appended == (True,)
+    assert terrain_loads == []
+    again.tile_point(*ORIGIN_TILE)
+    again.tile_point(WEST, SOUTH)
+    assert terrain_loads == [(48, 50)]
 
 
 def test_a_save_that_fails_keeps_the_imported_region_and_warns(region_cache, tmp_path, monkeypatch):

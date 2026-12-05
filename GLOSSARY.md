@@ -12,6 +12,10 @@ _Avoid_: version, build
 One mesh as the game client stores it: vertices, triangle faces and per-face and per-vertex game data, with no skeleton and no UVs.
 _Avoid_: mesh (reserve for the Blender object), object, .dat
 
+**Trusted copy**:
+A copy of a model that `formats.model.trusted_copy` makes without the per-element tests of the model check. It still tests the counts. Only the callers that [ADR 0040](docs/adr/0040-a-trusted-copy-of-a-model-skips-the-per-element-checks.md) lists make one.
+_Avoid_: unchecked copy, fast copy
+
 **Model encoding**:
 The binary layout used to store one model. A cache snapshot can contain models using different encodings, so a model encoding is distinct from the client revision.
 _Avoid_: cache format, client revision

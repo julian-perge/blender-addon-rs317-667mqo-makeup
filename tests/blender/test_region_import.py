@@ -31,13 +31,14 @@ from rsps_toolkit.blender import (
 from rsps_toolkit.blender.face_materials import material_values, srgb_to_linear, texture_image
 from rsps_toolkit.blender.mesh import matching_set_aside_faces, model_to_object
 from rsps_toolkit.formats import decode, face_colour_to_rgb
+from rsps_toolkit.formats import model as model_module
 from rsps_toolkit.formats.appearance import merge
 from rsps_toolkit.formats.appearance_preset import AppearancePreset
 from rsps_toolkit.formats.cache_profile import MODEL_INDEX, SET_CACHE_FOLDER
 from rsps_toolkit.formats.js5 import Js5Store
 from rsps_toolkit.formats.lighting import Shading
 from rsps_toolkit.formats.loc_definition import LocDefinition, read_locs
-from rsps_toolkit.formats.model import Model
+from rsps_toolkit.formats.model import Model, check
 from rsps_toolkit.formats.region import (
     AREA_SIZE,
     EMPTY_TILE,
@@ -2120,3 +2121,20 @@ def rgba_from_the_top(image: bpy.types.Image) -> list[tuple[int, ...]]:
     channels = [round(value * 255) for value in flat]
     rows = [channels[row * SIZE * 4 : (row + 1) * SIZE * 4] for row in range(SIZE)]
     return [tuple(row[i : i + 4]) for row in reversed(rows) for i in range(0, SIZE * 4, 4)]
+
+
+def test_the_moved_model_of_an_own_mesh_passes_the_model_check_and_is_copied_without_one(monkeypatch):
+    # ADR 0040 lists the function _moved of region_scenery as a trusted caller: it moves each vertex and keeps the
+    # vertex indices of each face, so the copy skips the check, and the result still passes it.
+    model = decode((REGION_FIXTURES.parent / "models/worn/6658.dat").read_bytes())
+    checked = []
+    monkeypatch.setattr(model_module, "check", checked.append)
+    mirrored_part: Any = SimpleNamespace(model=SimpleNamespace(mirrored=True))
+    blender_vertices = [(x + 0.25, z, -y) for x, y, z in model.vertices]
+
+    moved = region_scenery._moved(model, blender_vertices, mirrored_part)
+
+    assert checked == []
+    check(moved)
+    assert moved.vertices == model.vertices
+    assert moved.faces == [(c, b, a) for a, b, c in model.faces]

@@ -27,7 +27,7 @@ from ..formats.js5 import Js5Store
 from ..formats.lighting import light
 from ..formats.model import Model
 from ..formats.npc_definition import read_npc
-from ..formats.region import REGION_SIZE, Terrain, load_terrain
+from ..formats.region import REGION_SIZE, Terrain, has_terrain, load_terrain
 from ..formats.spot_effect import read_spot_effect, spot_effect_lighting, spot_effect_model, spot_effect_scale
 from ..formats.travel import RUN_FRAMES_PER_TILE, WALK_FRAMES_PER_TILE, travel_frames
 from . import (
@@ -275,7 +275,7 @@ class Regions:
     """For each region, whether it came from its saved region."""
     reports: tuple[RegionReport | None, ...]
     """The report of each import, or None for an appended region."""
-    _terrains: dict[tuple[int, int], Terrain]
+    _terrains: "_Terrains"
     _origin: Vector
     _turn: Matrix
 
@@ -309,7 +309,8 @@ def import_regions(
     fits (ADR 0033). In every other case the region is imported and saved there.
 
     It refuses no region, a region named twice, a region that the cache lacks and a region origin outside the
-    regions, before any change. When `region_import.import_region` refuses a region for another cause, the regions
+    regions, before any change. The terrain of a region is loaded once, when the import or a tile point first needs
+    it, so a saved region loads none until then. When `region_import.import_region` refuses a region for another cause, the regions
     before it stay in the file. A saved region that cannot be written gives a warning, and the import goes on."""
     regions = [(x, y) for x, y in regions]
     if not regions:
@@ -318,10 +319,10 @@ def import_regions(
         if regions.count((x, y)) > 1:
             raise ValueError(f"Region {x}_{y} is named twice")
     store = Js5Store(folder)
-    terrains = {(x, y): load_terrain(store, x, y) for x, y in regions}
     for x, y in regions:
-        if (x, y) in terrains[x, y].missing:
+        if not has_terrain(store, x, y):
             raise region_import.RefusalError(f"The cache has no terrain for region {x}_{y}")
+    terrains = _Terrains(store, regions)
     origin = Vector() if origin_tile is None else _unmoved_tile_point(terrains, *origin_tile)
     turned = Matrix.Rotation(math.radians(turn), 3, "Z")
     parent = _scene_collection() if parent is None else parent
@@ -334,7 +335,9 @@ def import_regions(
         if path is not None:
             collection = region_files.append_region(parent, path, key)
         if collection is None:
-            collection, report = region_import.import_region(parent, folder, x, y, brightness, decoration_clearance)
+            collection, report = region_import.import_region(
+                parent, folder, x, y, brightness, decoration_clearance, terrains.of(x, y)
+            )
             if path is not None:
                 try:
                     region_files.save_region(collection, path, key)
@@ -377,19 +380,31 @@ def import_region(
     )
 
 
-def _region_offset(terrains: dict[tuple[int, int], Terrain], x: int, y: int) -> Vector:
+class _Terrains:
+    def __init__(self, store: Js5Store, regions: Sequence[tuple[int, int]]) -> None:
+        self.regions = tuple(regions)
+        self._store = store
+        self._loaded: dict[tuple[int, int], Terrain] = {}
+
+    def of(self, x: int, y: int) -> Terrain:
+        if (x, y) not in self._loaded:
+            self._loaded[x, y] = load_terrain(self._store, x, y)
+        return self._loaded[x, y]
+
+
+def _region_offset(terrains: _Terrains, x: int, y: int) -> Vector:
     """Where the south-west corner of region (x, y) is from that of the first region, in game units."""
-    first_x, first_y = next(iter(terrains))
+    first_x, first_y = terrains.regions[0]
     return Vector(((x - first_x) * REGION_SIZE * TILE_SIZE, (y - first_y) * REGION_SIZE * TILE_SIZE, 0.0))
 
 
-def _unmoved_tile_point(terrains: dict[tuple[int, int], Terrain], x: int, y: int) -> Vector:
+def _unmoved_tile_point(terrains: _Terrains, x: int, y: int) -> Vector:
     """The centre of world tile (x, y) at its ground height, before the region origin and the turn."""
     region = (x // REGION_SIZE, y // REGION_SIZE)
-    if region not in terrains:
-        names = ", ".join(f"{region_x}_{region_y}" for region_x, region_y in terrains)
+    if region not in terrains.regions:
+        names = ", ".join(f"{region_x}_{region_y}" for region_x, region_y in terrains.regions)
         raise ValueError(f"Tile ({x}, {y}) is in none of the regions {names}")
-    point = tile_position(terrains[region], x % REGION_SIZE, y % REGION_SIZE)
+    point = tile_position(terrains.of(*region), x % REGION_SIZE, y % REGION_SIZE)
     return Vector(point) + _region_offset(terrains, *region)
 
 
