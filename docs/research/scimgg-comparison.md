@@ -1,6 +1,6 @@
 # Comparison with Scim.GG: what to change in this repo
 
-Research of 2026-12-04. It compares this repo at commit `56d36b3` with Scim.GG (`scimgg/scimgg`, MIT, a browser combat simulator for Old School RuneScape) at commit `5615505`. It recommends changes and proposes a docs layout. It changes no code, and every recommendation is a choice for the owner. Since 2026-12-05 the pull request of this report also adds five task guides in `.agents/skills/`, moves the hand-made motion runbook there and links the guides from `AGENTS.md`.
+Research of 2026-12-04. It compares this repo at commit `56d36b3` with Scim.GG (`scimgg/scimgg`, MIT, a browser combat simulator for Old School RuneScape) at commit `5615505`. It recommends changes and proposes a docs layout. It changes no code, and every recommendation is a choice for the owner. Since 2026-12-05 the pull request of this report also adds five task guides in `.agents/skills/`, moves the hand-made motion runbook there, and replaces `docs/agents/workflow.md` and `issue-tracker.md` with a `## Process` section in `AGENTS.md` and four process guides.
 
 Paths that end in `.ts` name files of Scim.GG, and so do paths that a sentence gives as Scim.GG's. All other paths name files of this repo.
 
@@ -32,8 +32,8 @@ Recommendations, in the order of what they save:
 - Blender is not installed there. No Blender test ran, and no time inside Blender was measured. The region timings below cover the Python that runs before Blender builds objects, with `bpy` replaced by a stand-in. A later run in headless Blender on the owner's machine measured the whole import (see [Speed](#3-three-measured-hot-spots)).
 - Both clones are shallow. The history of Scim.GG's agent docs is not visible, so this report describes its layout as it stands and does not say how it got there.
 - The source of the `agent-skills` commands was not readable. The first version of the layout therefore left every file that those commands may read where it was. The source of agent-skills 0.20.0 now settles what they read: the `agent-skills` CLI reads `docs/agents/workflow.md` and the `## Workflow` block of `AGENTS.md` or `CLAUDE.md`, and it names the first of `CODING_STANDARDS.md`, `AGENTS.md` and `CLAUDE.md` as the standard. It reads no other file of `docs/agents/`. The `/agent-skills:setup-workflow` command also checks and rewrites `docs/agents/issue-tracker.md`.
-- This report lands under the rules of `docs/agents/workflow.md` on `main`: one task issue for each pull request, and a review decision comment, without which `agent-skills land` refuses to merge.
-- On 2026-12-05 the owner decided that this repo moves from the `agent-skills` workflow to skills of its own in `.agents/skills/`. The layout and the order below follow that decision. Until the steps of [The workflow file](#the-workflow-file) are done, `main` keeps the `## Workflow` block of `AGENTS.md` and `docs/agents/workflow.md`.
+- The first versions of this report were reviewed under the rules of `docs/agents/workflow.md` on `main`: one task issue for each pull request, and a review decision comment, without which `agent-skills land` refuses to merge.
+- On 2026-12-05 the owner decided that this repo moves from the `agent-skills` workflow to skills of its own in `.agents/skills/`. The layout and the order below follow that decision. The pull request of this report makes the move, as [The workflow file](#the-workflow-file) describes.
 
 ## Why Scim.GG loads fast and draws right
 
@@ -194,7 +194,7 @@ The agent file states rules, and the reader follows a link only when the work to
 | --- | --- | --- |
 | `AGENTS.md` with rules by area | `AGENTS.md` with process rules and a reading list | The rules of each area are not in it |
 | `docs/agent-reference.md` | `docs/agents/architecture.md`, `testing.md` and `blender.md` | Three files with no tie to sections of `AGENTS.md` |
-| `.agents/skills/` | Six task guides since the pull request of this report. Before it: `docs/hand-made-motion.md`, `scripts/named-client/README.md` and parts of `testing.md` | The process rules are still in `docs/agents/workflow.md` |
+| `.agents/skills/` | Six task guides since the pull request of this report. Before it: `docs/hand-made-motion.md`, `scripts/named-client/README.md` and parts of `testing.md` | The process rules were in `docs/agents/workflow.md`, and are now four process guides and a section of `AGENTS.md` |
 | `CONTRIBUTING.md` evidence standard | `CODING_STANDARDS.md`, with the source table at the top of `docs/research/model-formats.md` | The standard is strong. The order of sources sits in a research file |
 | `docs/architecture/` | 39 ADRs, plus one module list with a date | No description of the current state |
 | Facts spec | `docs/research/model-formats.md` and other research files | Present, under mixed names |
@@ -213,9 +213,6 @@ GLOSSARY.md                   as today
 .agents/skills/<task>/SKILL.md   task guides, and the workflow of this repo
 docs/
   agent-reference.md          new: one section per area of AGENTS.md
-  agents/
-    workflow.md               goes when each of its sections has a new home
-    issue-tracker.md          goes with it
   architecture/
     README.md                 the layer rule, where changes belong, the module map, the index
     cache.md                  js5 store, cache profiles, definition decoders, keys
@@ -247,12 +244,12 @@ Three choices in this tree differ from Scim.GG on purpose:
 
 | Today | Becomes | Note |
 | --- | --- | --- |
-| `AGENTS.md` | Rewritten, see the draft below | While `docs/agents/workflow.md` exists, keep the `## Every task` heading and the verify line, because that file names them |
+| `AGENTS.md` | Rewritten, see the draft below | Keep the `## Process` section that the pull request of this report adds |
 | `docs/agents/architecture.md`, sections 1 to 3 | `docs/agent-reference.md` | Extension boundary, types and Blender data access, saved-file compatibility |
 | `docs/agents/architecture.md`, Module design | `docs/architecture/README.md` | Rewritten as the current state, with no dates, and with every Python file |
 | `docs/agents/testing.md` | `docs/agent-reference.md`, sections Tests and Reference data | The fixture recipes become a task guide |
 | `docs/agents/blender.md` | `docs/agent-reference.md`, section Blender | |
-| `docs/agents/workflow.md`, `issue-tracker.md` | Rules in `AGENTS.md`, skills in `.agents/skills/`, or removal | See [The workflow file](#the-workflow-file). `agent-skills` reads both files until then |
+| `docs/agents/workflow.md`, `issue-tracker.md` | The `## Process` section of `AGENTS.md` and four process guides | Done in the pull request of this report, see [The workflow file](#the-workflow-file) |
 | `CODING_STANDARDS.md` | Stays, and gains the source table | The review stage names it as the standard |
 | `docs/research/model-formats.md` | Stays as the facts file for models | Its source table moves to `CODING_STANDARDS.md` |
 | `docs/research/13-npc-rigs.md`, `160-npc-clips.md`, `67-shared-scenery-materials.md`, `82-gltf-export.md` | The same files without the issue number | The findings of `82-gltf-export.md` go into `docs/architecture/export.md`, and the 135 KB log stays as research |
@@ -298,26 +295,26 @@ Scim.GG puts them in `.agents/skills/` so that no tool owns them, and lists them
 
 ### The workflow file
 
-The owner decided on 2026-12-05 that this repo leaves the `agent-skills` workflow, because one workflow for every repo is too broad for this one. Three files tie the repo to that tool: the `## Workflow` block of `AGENTS.md`, `docs/agents/workflow.md` (17 KB, 13 sections) and `docs/agents/issue-tracker.md`.
+The owner decided on 2026-12-05 that this repo leaves the `agent-skills` workflow, because one workflow for every repo is too broad for this one. Three files tied the repo to that tool: the `## Workflow` block of `AGENTS.md`, `docs/agents/workflow.md` (17 KB, 13 sections) and `docs/agents/issue-tracker.md`.
 
-A task guide replaces none of them. A guide says how to do one kind of step, and the workflow file holds the rules of the process. Each section therefore needs a home before the file goes. The table is a proposal, and each row is a choice for the owner.
+A task guide replaces none of them. A guide says how to do one kind of step, and the workflow file held the rules of the process. The pull request of this report gives each section a home and removes the three:
 
-| Section of `workflow.md` | Proposed home |
+| Section of `workflow.md` | Home |
 | --- | --- |
-| Helpers | Removal, with the CLI. A `gh` command that stays goes into the skill that uses it |
-| Stages | Removal. `AGENTS.md` says: one issue, one branch, one pull request |
-| Labels | A skill for issues, with the `gh` commands of `issue-tracker.md` |
-| Design | A rule in `AGENTS.md`: read `GLOSSARY.md` and `docs/adr/` first, and record a settled decision as an ADR |
-| Spec | A rule in `AGENTS.md`: the path `spec/<issue>-<slug>.md` |
-| Plan | The skill for issues: sub-issues, native blockers and the task body |
-| Build | Rules in `AGENTS.md`: the branch and commit names, the verify command and the closing keyword. The Blender test rules are in `run-blender-tests` |
-| Commit review, Review | One skill for the review: a reviewer that did not write the code, and where its decision is recorded |
-| Earlier layout | A note in `docs/research/`, as history. It is not a process rule |
-| Checks | A skill for the merge. Today `agent-skills land` runs `prek run --all-files` and refuses a pull request without a review decision. The skill states the same two conditions, or a script checks them |
-| Unattended run | A skill of its own. An unattended run needs a gate to merge on, so this skill names it |
-| Reports and output decisions | Rules in `AGENTS.md`: a decision goes on the issue, and a choice that changes what the user sees goes to the user first |
+| Helpers | Removed with the CLI. A `gh` command that stays is in the guide that uses it |
+| Stages | Removed. `AGENTS.md` says: one issue, one branch, one pull request |
+| Labels | `track-issues`, with the `gh` commands of `issue-tracker.md` |
+| Design | `AGENTS.md`, section Process |
+| Spec | `AGENTS.md`, section Process |
+| Plan | `track-issues`: sub-issues, native blockers and the task body |
+| Build | `AGENTS.md`, section Process: the branch and commit names, the verify command and the closing keyword. The Blender test rules are in `run-blender-tests` |
+| Commit review, Review | `review-pull-request`: a reviewer that did not write the code, and the review decision on the task issue |
+| Earlier layout | `docs/research/earlier-layout.md`, as history |
+| Checks | `merge-pull-request`: the gate that `agent-skills land` checked, as a list, and `gh pr merge` |
+| Unattended run | `unattended-run` |
+| Reports and output decisions | `AGENTS.md`, section Process, and `track-issues` |
 
-When the last section has moved, the `## Workflow` block leaves `AGENTS.md`.
+Three things changed with the move, and each is a guess for the owner to confirm. The gate is a list that the session checks, and no program refuses a merge. The plan file `tasks/plan.md`, the whole-plan build on one branch and the paste line at the end of a stage are gone, because they served the stages. The check for screenshots of an evidence path is gone with `agent-skills evidence`.
 
 ### Draft of `AGENTS.md`
 
@@ -330,11 +327,13 @@ An extension for Blender 5.2 or later that imports, edits and exports RuneScape 
 
 Task guides: [add a config decoder](.agents/skills/add-config-decoder/SKILL.md), [add a model fixture](.agents/skills/add-model-fixture/SKILL.md), [run Blender tests](.agents/skills/run-blender-tests/SKILL.md), [inspect the cache](.agents/skills/inspect-cache/SKILL.md) (new), [change region import](.agents/skills/change-region-import/SKILL.md), [name a client symbol](.agents/skills/name-client-symbol/SKILL.md) and [key a motion by hand](.agents/skills/hand-made-motion/SKILL.md). Start with the guide for the task.
 
+Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a pull request](.agents/skills/review-pull-request/SKILL.md), [merge a pull request](.agents/skills/merge-pull-request/SKILL.md) and [run unattended](.agents/skills/unattended-run/SKILL.md).
+
 ## Every task
 
 - Use uv and Python 3.13.
 - Run `prek run --all-files` to verify a change to code. A change to docs only needs the link check. (new)
-- One issue, one branch, one pull request. The guides for issues, the review, the merge and unattended runs hold the process rules. (new)
+- One issue, one branch, one pull request. Read Process below before planning, implementing, committing or reporting. [AGENTS.md]
 - Specs are files at `spec/<issue>-<slug>.md`. ADRs go in `docs/adr/`. [AGENTS.md]
 - Use placeholders in place of local paths and personal details.
 - Build only when requested, with the commands in the Blender section of the reference.
@@ -378,6 +377,10 @@ Task guides: [add a config decoder](.agents/skills/add-config-decoder/SKILL.md),
 - Start with one test file, then the unit suite. Run only the Blender test files of the area you changed. The push hook runs the whole Blender suite. [testing.md]
 - A test that needs the cache uses the one marker. `RSPS_REQUIRE_CACHE=1` makes a skip a failure. (new)
 - Do not repeat a green check when nothing relevant changed. (new)
+
+## Process
+
+As in `AGENTS.md` today.
 ```
 
 That draft is about 3 KB, the size of today's file. It replaces the reading list with rules, which is the change that matters.
@@ -403,19 +406,18 @@ That draft is about 3 KB, the size of today's file. It replaces the reading list
 
 ## A possible order
 
-Each step is one issue and is useful without the next. The task guides are no longer a step: the pull request of this report adds six of the seven.
+Each step is one issue and is useful without the next. The task guides and the workflow file are not steps: the pull request of this report adds six of the seven guides and replaces the workflow file.
 
 1. `.ignore`, and the link fixes.
 2. The cache pin, `scripts/fetch-cache.py`, one finder and one marker.
 3. `scripts/cache.py`, with the `inspect-cache` guide.
 4. An ADR on the model check, then the change. In Blender it saves more than the terrain noise.
 5. The terrain noise, and the terrain that is loaded twice.
-6. The workflow file: one pull request for each home in [The workflow file](#the-workflow-file), then the `## Workflow` block leaves `AGENTS.md`.
-7. `docs/agent-reference.md` from the three agent docs, and the new `AGENTS.md`.
-8. `docs/architecture/README.md` with the module map and "Where changes belong", and the test that keeps the map complete.
-9. One subsystem doc per pull request, regions first because its ADR chain is the longest.
-10. `open-questions.md`, filled from the marks of one subsystem at a time.
-11. The seam normal merge.
+6. `docs/agent-reference.md` from the three agent docs, and the new `AGENTS.md`.
+7. `docs/architecture/README.md` with the module map and "Where changes belong", and the test that keeps the map complete.
+8. One subsystem doc per pull request, regions first because its ADR chain is the longest.
+9. `open-questions.md`, filled from the marks of one subsystem at a time.
+10. The seam normal merge.
 
 ## Not verified
 
