@@ -333,7 +333,8 @@ Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a 
 
 - Use uv and Python 3.13.
 - Run `prek run --all-files` to verify a change to code. A change to docs only needs the link check. (new)
-- One issue, one branch, one pull request. Read Process below before planning, implementing, committing or reporting. [AGENTS.md]- Use placeholders in place of local paths and personal details.
+- One issue, one branch, one pull request. Read Process below before planning, implementing, committing or reporting. [AGENTS.md]
+- Use placeholders in place of local paths and personal details.
 - Build only when requested, with the commands in the Blender section of the reference.
 
 ## Layers
@@ -381,7 +382,7 @@ Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a 
 As in `AGENTS.md` today.
 ```
 
-That draft is about 3 KB without its Process section. Today's file is about 5 KB with it. It replaces the reading list with rules, which is the change that matters.
+That draft is about 3 KB without its Process section. Today's file is about 6 KB with it. The draft replaces the reading list with rules, which is the change that matters.
 
 ## What to keep that Scim.GG lacks
 

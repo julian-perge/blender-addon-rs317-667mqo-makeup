@@ -1,6 +1,6 @@
 ---
 name: change-region-import
-description: Change how a region is read or imported: the decisions in force, the fixture region and its second reader, the tests that need the cache, and how to measure the import.
+description: Change how a region is read or imported, with the decisions in force, the fixture region and its second reader, the tests that need the cache, and how to measure the import.
 ---
 
 # Change region import

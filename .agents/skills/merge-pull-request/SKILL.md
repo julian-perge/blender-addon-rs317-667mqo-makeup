@@ -21,9 +21,8 @@ This repo runs no CI on a pull request, so the gate is these lines.
 
 ```bash
 gh pr merge <pr> --repo julian-perge/blender-addon-rs317-667mqo-makeup --merge
-git push origin --delete <branch>
 ```
 
-Then clean up: pull the base branch in the checkout that holds it, remove the worktree of the branch when it had one (`git worktree remove <path>`), and delete the local branch (`git branch -d <branch>`).
+GitHub deletes the branch of the pull request at the merge. Then clean up: run `git fetch --prune origin`, pull the base branch in the checkout that holds it, remove the worktree of the branch when it had one (`git worktree remove <path>`), and delete the local branch (`git branch -d <branch>`).
 
 The merge closes each issue that the pull request body names after a closing keyword. Check that the task issue is closed, and the source issue too when the task was its last open sub-issue.

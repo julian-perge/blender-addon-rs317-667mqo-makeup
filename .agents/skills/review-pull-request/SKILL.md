@@ -13,7 +13,7 @@ Review the uncommitted work (`git diff HEAD`) against [CODING_STANDARDS.md](../.
 
 ## The pull request
 
-1. Read the task issue, the pull request, the spec that the task names and [CODING_STANDARDS.md](../../../CODING_STANDARDS.md). The review reads none of them unless it is told to. When the task body names no spec, use the `spec/` path in the body of the parent issue.
+1. Read the task issue, the pull request, the spec that the task names and [CODING_STANDARDS.md](../../../CODING_STANDARDS.md). The review reads none of them unless it is told to. When the task body names no spec, use the `spec/` path in the body of the parent issue. When neither names one, review without a spec.
 2. Check out the branch with `gh pr checkout <pr>`. Git lets a branch be checked out in only one worktree. When the worktree of the build session still holds the branch, review in that worktree (`git worktree list` names it).
 3. Report each finding with its file and line. Fix small findings in the review session. A large finding needs a new build session.
 4. Tick the acceptance criteria boxes of the task issue that the change meets. The review ticks them, not the build. Change no other line of the issue body.
