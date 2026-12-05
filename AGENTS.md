@@ -8,7 +8,6 @@ An extension for Blender 5.2 or later that imports, edits and exports RuneScape 
 - Run `prek run --all-files` to verify a change. It runs ruff, pyrefly, unit tests and file hygiene, and runs again at commit time.
 - Read [Workflow](docs/agents/workflow.md) before planning, implementing, committing or reporting outside an `/agent-skills` stage.
 - Use placeholders such as `<path to cache>` instead of local paths and personal details in commits, issues and comments, because the repo is public.
-- Leave AI attribution out of commits, issues and comments.
 
 ## Build commands
 
