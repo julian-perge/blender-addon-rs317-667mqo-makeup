@@ -20,6 +20,7 @@ from ..formats.region_colours import BLEND_AHEAD, BLEND_BEHIND
 from ..formats.region_light import loc_shadows
 from ..formats.region_loc import LocModel, recolour_model
 from ..formats.region_placement import PlacedLoc, place_scenery
+from ..formats.region_seam_merge import scenery_seams
 from ..formats.texture import read_textures, texture_pixels
 from . import preferences
 from .face_materials import texture_image
@@ -142,7 +143,8 @@ def import_region(
     passes on.
 
     The scenery is made before the terrain, because the terrain light needs the loc shadows of the placements
-    (`region_light.loc_shadows`). A region with no key file has no placements, so its terrain has no shadows.
+    (`region_light.loc_shadows`). The seam normal merge of the placements runs before the scenery is lit
+    (`region_seam_merge.scenery_seams`, ADR 0041). A region with no key file has no placements, so its terrain has no shadows.
 
     A loc or a model that the cache lacks stops the import, as a texture does. The owner chose this on 2026-11-14 (issue
     49, Decisions).
@@ -174,6 +176,8 @@ def import_region(
     model_textures = {texture for model in models.values() for texture in model.face_textures if texture is not None}
     textures = read_textures(store, sorted(_textures(terrain, overlays) | model_textures))
     shadows = loc_shadows(placed, locs, _model_vertices(models))
+    by_ids = {key[0]: model for key, model in models.items()}
+    seams = scenery_seams(placed, locs, lambda loc_model: by_ids[loc_model.model_ids], render_types, height)
     collections, objects, meshes = set(bpy.data.collections), set(bpy.data.objects), set(bpy.data.meshes)
     materials, images_before = set(bpy.data.materials), set(bpy.data.images)
     try:
@@ -185,7 +189,7 @@ def import_region(
         scenery = bpy.data.collections.new(f"Scenery {x}_{y}")
         region.children.link(scenery)
         counts = scenery_objects(
-            scenery, placed, locs, models, render_types, images, height, brightness, decoration_clearance
+            scenery, placed, locs, models, render_types, images, height, brightness, decoration_clearance, seams
         )
         terrain_obj = terrain_object(f"Terrain {x}_{y}", terrain, underlays, overlays, images, brightness, shadows)
         region.objects.link(terrain_obj)

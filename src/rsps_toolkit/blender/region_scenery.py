@@ -2,7 +2,9 @@
 
 Placements share one mesh when every input of the loc light is the same: the models, the recolours, the retextures,
 the rotation, the mirror, the scale, the diagonal turn, the ambient, the contrast and `nonFlatShading` (ADR 0027). The
-mesh stays in model axes, and the objects hold the scale, the turn and the position (ADR 0022). A placement that the
+mesh stays in model axes, and the objects hold the scale, the turn and the position (ADR 0022). The seam of a part,
+which is what the seam normal merge changed for it, is an input of the light too, so two parts share only when their
+seams are equal (ADR 0041). A placement that the
 client bends to uneven ground, or whose transform Blender cannot hold, gets a mesh of its own with the vertices already
 moved, and its object holds only the position (ADR 0023).
 
@@ -26,9 +28,11 @@ from ..formats.colour import face_colour_to_rgb
 from ..formats.lighting import Shading
 from ..formats.loc_definition import LocDefinition
 from ..formats.model import Model, trusted_copy
+from ..formats.region import Placement
 from ..formats.region_contour import own_vertices
 from ..formats.region_loc_light import loc_light, refuse_undrawn_decoration
 from ..formats.region_placement import PlacedLoc, PlacedPart
+from ..formats.region_seam_merge import PartKey, Seam
 from .appearance_preview import LIT_ATTRIBUTE
 from .face_materials import FACE_COLOUR, MISSING_TEXTURE, TEXTURE_ID, material_values, srgb_to_linear
 from .mesh import MaterialKey, model_to_object
@@ -98,6 +102,7 @@ def scenery_objects(
     height: Callable[[int, int], int],
     brightness: float,
     decoration_clearance: float = 0.0,
+    seams: Mapping[PartKey, Seam] | None = None,
 ) -> SceneryCounts:
     """Link one new object to `collection` for each part of each placement in `placed`, in that order.
 
@@ -108,17 +113,22 @@ def scenery_objects(
     is the height of a tile corner, as `place_scenery` takes it. `brightness` is the Brightness preference that the
     face colours and the `rs_lit` colours are shown at.
 
+    `seams` holds the seam of each part that the seam normal merge touched, by the index of its placement in `placed`
+    and the index of the part (`region_seam_merge.scenery_seams`). Such a part is lit with its seam, and it shares a
+    mesh only with a part whose seam is equal (ADR 0041).
+
     With `decoration_clearance` above 0, each object of a placement with loc type 4 to 8 moves by that many game
     units along the mean of its face normals (`_clear_of_wall`, ADR 0034).
 
     The meshes of one call share one new material for each material key (issue 67). `import_region` calls this once
     for each import, so no material comes from an earlier import, and its cleanup still removes every material made.
     """
-    shared: dict[MeshKey, bpy.types.Mesh] = {}
+    shared: dict[tuple[MeshKey, Seam | None], bpy.types.Mesh] = {}
+    seams = seams or {}
     materials: dict[MaterialKey, bpy.types.Material] = {}
     lit: set[bpy.types.Material] = set()
     objects = own = nothing = moved = 0
-    for placed_loc in placed:
+    for placed_index, placed_loc in enumerate(placed):
         placement, shown_id = placed_loc.placement, placed_loc.shown_id
         if shown_id is None or not placed_loc.parts:
             nothing += 1
@@ -128,7 +138,8 @@ def scenery_objects(
         # for every placement instead.
         refuse_undrawn_decoration(placement, locs[placement.loc], shown)
         for index, part in enumerate(placed_loc.parts):
-            key = mesh_key(part, shown)
+            seam = seams.get((placed_index, index))
+            key = (mesh_key(part, shown), seam)
             model = models[model_key(part, shown)]
             name = f"Loc {placement.loc} at {placement.x}_{placement.y}" + (" part 2" if index else "")
             vertices = own_vertices(placement, part, locs, model.vertices, height)
@@ -138,7 +149,7 @@ def scenery_objects(
                     mesh = _mesh(model, _shared_name(shown_id, shown, part), images, brightness, materials, lit)
                     # A shared mesh keeps the model's corner order, which is the reverse of the light's order for a
                     # mirrored part (`loc_light`).
-                    shading = loc_light(placement, part, locs, model, height, types)
+                    shading = _seam_light(placement, part, locs, model, height, types, seam)
                     _write_lit(mesh, model, shading, part.model.mirrored, brightness)
                     shared[key] = mesh
                 obj = bpy.data.objects.new(name, shared[key])
@@ -150,7 +161,8 @@ def scenery_objects(
             else:
                 mesh = _mesh(_moved(model, vertices, part), name, images, brightness, materials, lit)
                 # `_moved` gives an own mesh the light's corner order already.
-                _write_lit(mesh, model, loc_light(placement, part, locs, model, height, types), False, brightness)
+                shading = _seam_light(placement, part, locs, model, height, types, seam)
+                _write_lit(mesh, model, shading, False, brightness)
                 obj = bpy.data.objects.new(name, mesh)
                 own += 1
             obj.location = part.location
@@ -159,6 +171,20 @@ def scenery_objects(
             collection.objects.link(obj)
             objects += 1
     return SceneryCounts(len(placed), objects, len(shared), own, nothing, moved)
+
+
+def _seam_light(
+    placement: Placement,
+    part: PlacedPart,
+    locs: Mapping[int, LocDefinition],
+    model: Model,
+    height: Callable[[int, int], int],
+    render_types: Sequence[int],
+    seam: Seam | None,
+) -> Shading:
+    if seam is None:
+        return loc_light(placement, part, locs, model, height, render_types)
+    return loc_light(placement, part, locs, model, height, render_types, dict(seam.normals), seam.hidden_faces)
 
 
 def _clear_of_wall(obj: bpy.types.Object, clearance: float) -> bool:
