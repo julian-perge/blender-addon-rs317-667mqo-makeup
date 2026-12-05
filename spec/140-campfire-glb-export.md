@@ -6,7 +6,7 @@ Status: the owner approved this spec on 2026-11-17.
 
 This spec follows [ADR 0028](../docs/adr/0028-the-gltf-export-draws-a-named-colour-attribute.md), which replaces a part of [ADR 0026](../docs/adr/0026-the-gltf-page-draws-the-baked-client-light.md). The idea is in [the one-pager](../docs/ideas/140-campfire-profile-scene.md), and the findings are in [the glTF note](../docs/research/82-gltf-export.md). Terms follow [GLOSSARY.md](../GLOSSARY.md). The owner answered these questions at this stage on 2026-11-17:
 
-1. **The visit reaction.** A sitting wave that the owner keys by hand on the joints, with the [hand-made motion runbook](../docs/hand-made-motion.md). It is not the cache Wave. V1 writes no interleave list.
+1. **The visit reaction.** A sitting wave that the owner keys by hand on the joints, with the [hand-made motion runbook](../.agents/skills/hand-made-motion/SKILL.md). It is not the cache Wave. V1 writes no interleave list.
 2. **The interleave extras of v2.** The operator writes bone names, not frame map entries. A joint goes to the pose sequence when its rotate entry is in the list, and its label bones go with it.
 3. **A mesh with no `rs_face`.** Its copy gets one unlit material that draws the named colour attribute, with no game value extras.
 4. **The menu.** File > Export > RS Scene (.glb). It writes one binary `.glb`.

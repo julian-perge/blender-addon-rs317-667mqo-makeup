@@ -10,7 +10,7 @@ This spec follows the design comment and the result comment on issue 12, [the sp
 2. Only the contact sheet becomes an operator. The review video stays a script.
 3. The operator has no panel button. Only Claude calls it, through the Blender MCP. It is hidden from the operator search. The first answer was that a user finds it in the operator search. [ADR 0020](../docs/adr/0020-the-contact-sheet-operator-is-hidden-from-the-operator-search.md) replaced it.
 4. A reference script goes in `docs/research/`. It holds the pose solver, the builder of the action and its strip, and the scene checks, with the flourish poses as an example.
-5. The runbook is `docs/hand-made-motion.md`.
+5. The runbook is `.agents/skills/hand-made-motion/SKILL.md`.
 6. The operator writes a PNG at a given path and leaves nothing in the .blend.
 7. The caller gives the frames as an explicit list.
 8. The pose solver is not toolkit code.
@@ -20,7 +20,7 @@ This spec follows the design comment and the result comment on issue 12, [the sp
 A user of the extension who has Claude and the Blender MCP asks Claude for a motion of a player. Claude reads one runbook, keys the motion on the **joints** on the **Your motion** track, and checks its own work on contact sheets (terms from [GLOSSARY.md](../GLOSSARY.md)). The test did this with scratch scripts. This spec makes it repeatable in three parts:
 
 1. **The contact sheet operator**, `rsps.contact_sheet`, in the extension. It renders the active player on given frames from given views into one PNG.
-2. **The runbook**, `docs/hand-made-motion.md`. It tells Claude how to key a motion that could be a real Old School clip, and how to check it.
+2. **The runbook**, `.agents/skills/hand-made-motion/SKILL.md`. It tells Claude how to key a motion that could be a real Old School clip, and how to check it.
 3. **The reference script**, `docs/research/sword-flourish-test/flourish.py`. Claude copies it and changes the pose list.
 
 The owner is the first user. Success: a new Claude session that reads only the runbook makes a second motion that the owner accepts, without the scratch folder of the test.
@@ -69,7 +69,7 @@ Each of these cancels the operator with an error message that names the bad valu
 
 ## The runbook
 
-`docs/hand-made-motion.md` is written for Claude. A user gives Claude its path. It holds, in this order:
+`.agents/skills/hand-made-motion/SKILL.md` is written for Claude. A user gives Claude its path. It holds, in this order:
 
 1. **What it is for, and what it is not for.** Players from Create Player. A motion of 15 joints, rigid body parts, stepped poses. Not NPC models, not bundle presentation copies, not export to a cache, not mixing over a moving clip such as walk.
 2. **The scene.** The player, a baked clip with the Bones method under the motion, and the comparison player (Duplicate Player with a baked attack clip) for a review. The bake sets 50 fps, so one frame is one client tick.
@@ -106,7 +106,7 @@ BLENDER_USER_RESOURCES="$PWD/.blender-test-profile" scripts/test-blender.sh test
 | `spec/12-contact-sheet-and-runbook.md` | This spec. |
 | `src/rsps_toolkit/blender/appearance_contact_sheet.py` | The operator and its function. |
 | `tests/blender/test_appearance_contact_sheet.py` | The Blender tests. |
-| `docs/hand-made-motion.md` | The runbook. |
+| `.agents/skills/hand-made-motion/SKILL.md` | The runbook. |
 | `docs/research/sword-flourish-test/flourish.py` | The reference script. |
 | `docs/research/sword-flourish-test/feedback.py` | Unchanged. The runbook links it for the review video. |
 | `GLOSSARY.md` | A new term, **Contact sheet**. |

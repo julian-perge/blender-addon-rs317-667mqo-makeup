@@ -1,8 +1,13 @@
+---
+name: hand-made-motion
+description: Key a short motion on the joints of a Create Player character through the Blender MCP, on the Your motion track, and check it on contact sheets and a review video.
+---
+
 # Hand-made motion runbook
 
-This runbook is for Claude. A user gives you its path and describes a motion of a player in one or two sentences. You key the motion on the **joints** of the player, on the **Your motion** track, and you check your work on **contact sheets** (terms from [GLOSSARY.md](../GLOSSARY.md)). You drive a running Blender through the Blender MCP.
+This runbook is for Claude. A user gives you its path and describes a motion of a player in one or two sentences. You key the motion on the **joints** of the player, on the **Your motion** track, and you check your work on **contact sheets** (terms from [GLOSSARY.md](../../../GLOSSARY.md)). You drive a running Blender through the Blender MCP.
 
-The method passed one test: the sword flourish of [issue 12](https://github.com/julian-perge/blender-addon-rs317-667mqo-makeup/issues/12) ([spec of the test](../spec/12-sword-flourish-test.md), [ADR 0019](adr/0019-the-contact-sheet-is-an-operator-and-the-pose-solver-is-a-reference-script.md)). Every rule here comes from that test.
+The method passed one test: the sword flourish of [issue 12](https://github.com/julian-perge/blender-addon-rs317-667mqo-makeup/issues/12) ([spec of the test](../../../spec/12-sword-flourish-test.md), [ADR 0019](../../../docs/adr/0019-the-contact-sheet-is-an-operator-and-the-pose-solver-is-a-reference-script.md)). Every rule here comes from that test.
 
 ## 1. What it is for, and what it is not for
 
@@ -115,7 +120,7 @@ Read each sheet against the pass criteria of part 6.
 
 ## 5. The reference script
 
-[flourish.py](research/sword-flourish-test/flourish.py) made the flourish of the test. It runs inside Blender. It is evidence and a starting point, not toolkit code. It holds these parts:
+[flourish.py](../../../docs/research/sword-flourish-test/flourish.py) made the flourish of the test. It runs inside Blender. It is evidence and a starting point, not toolkit code. It holds these parts:
 
 | Name | What it does |
 | --- | --- |
@@ -151,7 +156,7 @@ The motion passes when the user says that it could be a real Old School clip, be
 5. The motion matches the user's description.
 6. The motion lasts 1 to 2 seconds (50 to 100 frames), or the length that the user asked for, and it starts and ends at the stand pose.
 
-One review is one video with the last contact sheet. `review_video` of [feedback.py](research/sword-flourish-test/feedback.py) renders the frame range from the scene camera as an MP4 at the scene's frame rate, cut to the named players. It sets the scene range for its render and puts it back.
+One review is one video with the last contact sheet. `review_video` of [feedback.py](../../../docs/research/sword-flourish-test/feedback.py) renders the frame range from the scene camera as an MP4 at the scene's frame rate, cut to the named players. It sets the scene range for its render and puts it back.
 
 ```python
 tools = runpy.run_path("<path to repo>/docs/research/sword-flourish-test/feedback.py")
