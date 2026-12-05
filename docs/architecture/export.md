@@ -6,7 +6,7 @@ This file is the subsystem doc of export in the [architecture index](README.md):
 
 There are two exports. The model export writes the selected meshes as model files. The glTF export writes the selected meshes and rigs as one `.glb` file for a web page.
 
-**The model export** is the operator `export.rsps_model`. The Model Exporter panel of `blender/ui.py` shows its three buttons in Object Mode, and the files go to the output folder of the scene. For each selected mesh, `model_files` copies the Edit Mode edits to the mesh, evaluates the modifiers, splits each face with more than 3 corners into triangles, applies the world matrix and calls `object_to_model`. A mirroring matrix reverses the corner order of each face. `formats.encode` then writes the model in the model encoding that the mesh stores. The model check runs when `object_to_model` constructs the model and again in `encode`.
+**The model export** is the operator `export.rsps_model`. The Model Exporter and Model Importer panel of `blender/ui.py` shows its three buttons in Object Mode, and the files go to the output folder of the scene. For each selected mesh, `model_files` copies the Edit Mode edits to the mesh, evaluates the modifiers, splits each face with more than 3 corners into triangles, applies the world matrix and calls `object_to_model`. A mirroring matrix reverses the corner order of each face. `formats.encode` then writes the model in the model encoding that the mesh stores. The model check runs when `object_to_model` constructs the model and again in `encode`.
 
 The export preset decides what the file holds:
 
@@ -46,7 +46,9 @@ Export leans on modules of other subsystems:
 | `formats/__init__.py` (models) | `encode`. |
 | `blender/animation.py` (animation) | `assert_static_exportable`, which refuses presentations and players. |
 | `blender/appearance_preview.py` (players) | The names of the face attributes `rs_face`, `rs_face_colour` and `rs_face_alpha`. |
-| `blender/ui.py` (package) | The Model Exporter panel with the three export buttons. |
+| `blender/ui.py` (package) | The Model Exporter and Model Importer panel with the three export buttons. |
+| `blender/rs_layers.py` (models) | The texture triangle property, and the read and the write of the set-aside faces. |
+| `blender/preferences.py` (package) | `folder_in_setting`. |
 
 ## Rules
 
@@ -58,8 +60,8 @@ Most rules of the model export are rules of the original exporter, which ADR 000
 4. The old model format cannot mark a face as textured without a texture triangle, so `encode` gives such a face a texture triangle of its own corners. The client ignores such a texture triangle (`formats.model.own_corner_triangles`; `ModelData.java` 1032 of the 2018 client).
 5. A vertex is at most 16,383 game units after, and 16,384 before, the vertex before it on each axis, because the file stores the difference in a two-byte smart value (`formats.model.check`; [ADR 0004](../adr/0004-a-model-checks-only-what-the-old-format-can-hold.md)). A scenery model that the region import moved is tested here and not at import ([ADR 0040](../adr/0040-a-trusted-copy-of-a-model-skips-the-per-element-checks.md)).
 6. A plain face with a face alpha above 0 is drawn at the opacity `(256 - alpha) / 256`, and the file has `alphaMode` `BLEND` (`export_gltf._draw_unlit`; the rule of `face_materials._show_alpha`, from the blend of the 317 rasteriser, `OPPOFIOL.java` 1429 to 1476 in [Model format references](../research/model-formats.md)).
-7. A textured face has no face alpha in the file, because the client reads the face alpha only for a face with no texture (`export_gltf._source_key`; its docstring names `region_scenery.show_loc_light`, which cites `Graphics3D.java` 794 to 859 and 1348 to 1372 of the 2018 client).
-8. A texture is read one texel for each pixel. A texture with a texel that is not opaque is written as `alphaMode` `MASK`, so the page leaves out the texels that the client does not draw (`export_gltf._draw_textured`; `face_materials.texture_image`, which cites `Graphics3D.java` 2182 to 2190).
+7. A textured face has no face alpha in the file, because the client's rasteriser blends by the face alpha only when it draws a face with no texture (`rasterGouraudLine` and `rasterFlatLine`). A face alpha of 254 or 255 still hides a textured face, through the light ([ADR 0036](../adr/0036-textured-faces-and-face-alpha-show-as-the-client-draws-them.md)) (`export_gltf._source_key`; its docstring names `region_scenery.show_loc_light`, which cites `Graphics3D.java` 794 to 859 and 1348 to 1372 of the 2018 client).
+8. A texture is read one texel for each pixel. A texture with a texel that is not opaque is written as `alphaMode` `MASK`, so the page leaves out the texels that the client does not draw (`export_gltf._draw_textured`; `face_materials.texture_image`, which cites `Graphics3D.java` 2182 to 2190). This holds for an image that `texture_image` makes. For a PNG of the texture folder it is an open question ([open question](../open-questions.md#models-texture-png-transparency)).
 9. A clip does not blend between frames, because the client shows one frame on each tick (`write_glb`; "Row 6: Stepped playback" in [the glTF note](../research/82-gltf-export.md)). That note marks as an inference that no other path of the client blends two frames.
 10. The stock exporter validates each mesh that it exports, and the validation removes a face that uses the vertices of another face (`formats.repeated_faces`, `_separate_repeated_faces`; "Row 7: Face order" in the glTF note, `io_scene_gltf2/blender/exp/nodes.py` 307).
 11. The stock exporter writes a material as `KHR_materials_unlit` with the colour attribute as `COLOR_0` when a Color Attribute node feeds the Material Output (`_draw_unlit`; [ADR 0026](../adr/0026-the-gltf-page-draws-the-baked-client-light.md), which marks as an inference that `COLOR_0` holds `rs_lit`).
