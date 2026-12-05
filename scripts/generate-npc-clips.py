@@ -188,7 +188,8 @@ def main() -> None:
             "A clip is kept only when the mod marks it cache_same_rig_verified, the NPC id has the same name in "
             "snapshot 430 with case ignored, and the first frame of the clip uses the frame map of the first frame of "
             "the NPC's stand sequence. The mod reads a current cache, so each clip is unverified for July 2017 "
-            "(ADR 0030). runelite_name is the mod's label when it is a RuneLite name."
+            "(ADR 0030, docs/open-questions.md#npcs-and-effects-npc-clips-2017). runelite_name is the mod's label when "
+            "it is a RuneLite name."
         ),
         "counts": {"npcs": len(table), "clips": clip_count},
     }

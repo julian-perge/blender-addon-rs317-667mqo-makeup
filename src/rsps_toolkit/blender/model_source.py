@@ -267,7 +267,8 @@ def names_vertices(kinds: tuple[int, ...] | None, record: int) -> bool:
     """Whether the texture record holds vertex numbers; every record does on a mesh without source fields.
 
     Unverified: only kind 0 records are taken to hold vertex numbers, from the Gate 0 reference reader. The other kinds
-    hold raw parameter words, and no client line has been cited for what they mean.
+    hold raw parameter words, and no client line has been cited for what they mean
+    (docs/open-questions.md#models-texture-record-kinds).
     """
     return kinds is None or kinds[record] == VERTEX_RECORD
 

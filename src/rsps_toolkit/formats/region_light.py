@@ -4,7 +4,8 @@ light. Nothing here imports bpy.
 The client writes a loc shadow at a tile corner into `class50.field449` while it adds the placements of a scene
 (`PacketBuffer.addObject`, lines 160 to 503). Only walls of types 0, 1 and 3 and objects of types 10 and 11 write one,
 and only when their loc has `casts_shadow`. Every rule follows the 2018 Old School client, as the spec of issue 35 lists
-them. Revision 149 is not checked against it, and the rules have no second reader.
+them. Revision 149 is not checked against it, and the rules have no second reader
+(docs/open-questions.md#regions-revision-149-rules).
 
 The corners are counted from the south-west corner of the region, as `Terrain.tile` counts them. A placement at the
 east or north edge of the region writes at corner 64, and an object wider than one tile there writes past it, as the
