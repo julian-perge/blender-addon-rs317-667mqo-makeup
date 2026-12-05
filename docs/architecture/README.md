@@ -155,6 +155,6 @@ A test reads this table: a row whose doc is a link must lead to a file with the 
 | regions | Terrain, scenery, the loc light and saved regions | [`docs/architecture/regions.md`](regions.md) |
 | players | Appearance, kits, items and wear positions | `docs/architecture/players.md`, not written yet |
 | npcs-and-effects | NPCs, chatheads and spot effects | `docs/architecture/npcs-and-effects.md`, not written yet |
-| animation | Frames, frame maps, clips and shape keys | `docs/architecture/animation.md`, not written yet |
+| animation | Frames, frame maps, clips and shape keys | [`docs/architecture/animation.md`](animation.md) |
 | export | The game formats and glTF | [`docs/architecture/export.md`](export.md) |
 | scripting | `blender/scripting.py`, the one entry for scripts of other repos | `docs/architecture/scripting.md`, not written yet |
