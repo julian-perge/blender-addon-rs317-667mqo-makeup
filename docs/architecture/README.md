@@ -150,7 +150,7 @@ A test reads this table: a row whose doc is a link must lead to a file with the 
 
 | Subsystem | Covers | Doc |
 | --- | --- | --- |
-| cache | The js5 store, cache profiles, definition decoders and keys | `docs/architecture/cache.md`, not written yet |
+| cache | The js5 store, cache profiles, definition decoders and keys | [`docs/architecture/cache.md`](cache.md) |
 | models | The model formats, the model check, colour, light and materials | `docs/architecture/models.md`, not written yet |
 | regions | Terrain, scenery, the loc light and saved regions | [`docs/architecture/regions.md`](regions.md) |
 | players | Appearance, kits, items and wear positions | `docs/architecture/players.md`, not written yet |
