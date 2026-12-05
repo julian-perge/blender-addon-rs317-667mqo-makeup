@@ -1,12 +1,12 @@
 # Scripting
 
-This file is the subsystem doc of scripting in the [architecture index](README.md): the one module that a script of another repo calls to build a scene in headless Blender. The calls build regions, players, NPCs, items, spot effects, chatheads, clips and travel. The other subsystem docs describe what each call builds.
+This file is the subsystem doc of scripting in the [architecture index](README.md): the one module that a script of another repo calls to build a scene in headless Blender. Its spec is [spec 170](../../spec/170-scripted-use.md). The calls build regions, players, NPCs, items, spot effects, chatheads, clips and travel. The other subsystem docs describe what each call builds.
 
 ## What it does now
 
 A script runs in headless Blender, puts `src/` of this repo on `sys.path` and imports `rsps_toolkit.blender.scripting`. The add-on does not have to be enabled. Every input is an argument: the cache folder, the brightness and each choice of the scene. No function reads a preference or a property of the panel, and none registers a class.
 
-Each function builds one thing and returns what it made: `Regions`, `Player`, `Npc`, `SpotEffect`, `Chathead`, an item object or an NLA strip. The script places, scales and renders the result itself. Everything is in game units, so one tile is 128 Blender units.
+A function that builds something returns what it made: `Regions`, `Player`, `Npc`, `SpotEffect`, `Chathead`, an item object or an NLA strip. The other functions return what they set up: `attach_to_joint` gives its Child Of constraint, `paint_in_client_order` the objects that it changed, `key_travel` the frame of the last point, and `chat_clip` the id of a sequence. The script places, scales and renders the result itself. Everything is in game units, so one tile is 128 Blender units.
 
 The functions call the same lower functions as the operators and the panel. A region import is `region_import.import_region`, a player is built from a plain `Look` with the rules of the panel, and a clip is baked as the Bake Clip button bakes it. The frame rate and the frame range of the scene stay as they are, unless the script asks.
 
@@ -16,7 +16,7 @@ The functions call the same lower functions as the operators and the panel. A re
 | --- | --- |
 | `blender/scripting.py` | Holds every function and result type that a script calls. It reads no preference. |
 
-The module leans on the other subsystems: `blender/region_import.py` and `blender/region_files.py` (regions), `formats/appearance_look.py` and `blender/appearance_collection.py` (players), `blender/npc_collection.py`, `formats/chathead.py` and `formats/spot_effect.py` (npcs-and-effects), `blender/appearance_clip.py` and `formats/travel.py` (animation), and `formats/item_model.py` (players). The calls below show one example of each function.
+The module leans on modules of the other subsystems, among them `blender/region_import.py`, `blender/region_files.py` and `formats/region.py` (regions), `formats/appearance_look.py`, `blender/appearance_collection.py` and `blender/appearance_paint_order.py` (players), `blender/npc_collection.py`, `formats/chathead.py` and `formats/spot_effect.py` (npcs-and-effects), `blender/appearance_clip.py`, `animation/clip.py` and `formats/travel.py` (animation), and `formats/js5.py` (cache). The calls below show one example of each function.
 
 ### Start
 
@@ -179,9 +179,9 @@ scripting.bake_clip(man, CACHE, scripting.chat_clip("chatneu1"), start=0)
 
 1. One tile is 128 game units, and a scene is in game units (`GLOSSARY.md`, Tile).
 2. One Blender frame of a baked clip is one client tick, so a clip plays at its game speed at 50 frames in a second (`appearance_clip.CLIP_FPS`). The 20 ms tick is unverified for revision 149 ([open question](../open-questions.md#animation-client-tick-length)).
-3. A walk moves one tile in 30 frames, and a run moves one tile in 15 frames. A step to a diagonal tile takes the time of a straight step (`formats/travel.py`, [ADR 0035](../adr/0035-travel-keys-one-tile-in-30-frames.md)). The walk speed is the owner's statement. The run speed and the diagonal step are general knowledge of the game and are not checked in the client ([open question](../open-questions.md#animation-run-speed)).
+3. A walk moves one tile in 30 frames, and a run moves one tile in 15 frames. A step to a diagonal tile takes the time of a straight step (`formats/travel.py`, [ADR 0035](../adr/0035-travel-keys-one-tile-in-30-frames.md)). The walk speed is the owner's statement. The run speed and the diagonal step are general knowledge of the game and are not checked in the client: the run speed has an [open question](../open-questions.md#animation-run-speed), and the diagonal step is marked only in ADR 0035.
 4. An item is lit as the client lights an inventory model: `64 + ambient`, `768 + contrast` and the direction `-50, -10, -50` (`item_model.item_lighting`, from `iz.p` of the revision 149 client; [ADR 0032](../adr/0032-an-item-is-lit-with-the-item-light-of-the-client.md)).
-5. A chathead is lit with the widget light `(64, 768, -50, -10, -50)` (`chathead.WIDGET_LIGHTING`, [ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md)). The human chat clips share frame map 82, the frame map of chatneu1 (588) (`docs/research/chatheads.md`).
+5. A chathead is lit with the widget light `(64, 768, -50, -10, -50)` (`chathead.WIDGET_LIGHTING`, [ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md)). By default the rig is for the frame map of chatneu1 (588), which the human chat clips share: frame map 82 ([ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md)). No client line or second reader in the repo shows the number 82.
 6. A spot effect plays its sequence once from `start`. A spot effect with no sequence shows on the frame `start` only, as the client ends it on the next tick (`ap.fb` of the revision 149 client, [ADR 0037](../adr/0037-a-spot-effect-is-an-npc-collection-that-plays-its-sequence-once.md)).
 
 ## Decisions in force
@@ -205,4 +205,4 @@ scripting.bake_clip(man, CACHE, scripting.chat_clip("chatneu1"), start=0)
 - **Paint order is for players only.** NPCs, chatheads and spot effects get no `RS Paint Order` modifier, so their faces can flicker in a renderer with a depth test.
 - **Duplicate Player and Update drop the paint order.** The script calls `paint_in_client_order` again on the new player.
 - **A chathead has no camera of its own.** The client turns and zooms a chathead in the dialogue box. The script places its own camera.
-- **`Regions.tile_point` can read the cache after the call.** It loads the terrain of a region when it first needs a height. A cache folder that is moved or changed after the call makes that read fail or give other heights.
+- **`Regions.tile_point` can read the cache after the call.** A region that was appended from a saved file has no terrain loaded, and `tile_point` loads it when it first needs a height of that region. A cache folder that is moved or changed after the call makes that read fail or give other heights.
