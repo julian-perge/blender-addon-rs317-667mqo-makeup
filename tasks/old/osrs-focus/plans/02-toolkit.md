@@ -1,6 +1,6 @@
 # OSRS 149 Toolkit Static Models Implementation Plan
 
-> **Archived on 2026-11-12.** This plan was written for the `mattpocock-skills` workflow, which this repo no longer uses. Its open work is tracked in [#9](https://github.com/julian-perge/blender-addon-rs317-667mqo-makeup/issues/9). New work follows [the workflow](../../../../docs/agents/workflow.md).
+> **Archived on 2026-11-12.** This plan was written for the `mattpocock-skills` workflow, which this repo no longer uses. Its open work is tracked in [#9](https://github.com/julian-perge/blender-addon-rs317-667mqo-makeup/issues/9). New work follows [the Process section of AGENTS.md](../../../../AGENTS.md#process).
 
 **Goal:** Import, preview, edit safely and export all 33,196 snapshot430 models in standalone Python/Blender while preserving their source encoding and game data.
 

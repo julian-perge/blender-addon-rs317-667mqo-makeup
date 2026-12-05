@@ -10,8 +10,8 @@ Branch: `feat/play-as-from-clip`. One commit per task. Tasks are in `tasks/old/p
 
 ## What the code reading found
 
-- The whole change is in `RSPS_OT_pick_clip.execute` ([appearance_clip.py:443](src/rsps_toolkit/blender/appearance_clip.py:443)). It runs `context.scene.rs_appearance.clip_sequence = int(self.clip)` and stops. `RSPS_OT_pick_weapon_clip.execute` already sets both properties, so the new code follows that pattern.
-- `WeaponClipTable` ([formats/weapon_clips.py:29](src/rsps_toolkit/formats/weapon_clips.py:29)) holds `unarmed` and `items` (item id to `WeaponClips`). It has no set of all stance clips. `weapon_clip_table()` in `appearance_clip.py` already caches the loaded table, so the picker reads the same table as the buttons (spec: "the rule follows the table if it is regenerated").
+- The whole change is in `RSPS_OT_pick_clip.execute` ([appearance_clip.py:443](../../../src/rsps_toolkit/blender/appearance_clip.py)). It runs `context.scene.rs_appearance.clip_sequence = int(self.clip)` and stops. `RSPS_OT_pick_weapon_clip.execute` already sets both properties, so the new code follows that pattern.
+- `WeaponClipTable` ([formats/weapon_clips.py:29](../../../src/rsps_toolkit/formats/weapon_clips.py)) holds `unarmed` and `items` (item id to `WeaponClips`). It has no set of all stance clips. `weapon_clip_table()` in `appearance_clip.py` already caches the loaded table, so the picker reads the same table as the buttons (spec: "the rule follows the table if it is regenerated").
 - Checked against `data/weapon_clips.json` on 2026-11-11 (evidence, not a guess):
   - All 110 sets are used by an item or are the unarmed set. Reading `unarmed` plus every `items` value therefore gives the same stance clips as reading every set: 138 distinct ids.
   - No id is in both a stance list and an attack list, so "stance clip" and "attack clip" never conflict.
