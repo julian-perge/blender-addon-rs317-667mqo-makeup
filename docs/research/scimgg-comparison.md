@@ -1,6 +1,6 @@
 # Comparison with Scim.GG: what to change in this repo
 
-Research of 2026-12-04. It compares this repo at commit `56d36b3` with Scim.GG (`scimgg/scimgg`, MIT, a browser combat simulator for Old School RuneScape) at commit `5615505`. It recommends changes and proposes a docs layout. It changes no code and moves no doc: every recommendation is a choice for the owner.
+Research of 2026-12-04. It compares this repo at commit `56d36b3` with Scim.GG (`scimgg/scimgg`, MIT, a browser combat simulator for Old School RuneScape) at commit `5615505`. It recommends changes and proposes a docs layout. It changes no code, and every recommendation is a choice for the owner. Since 2026-12-05 the pull request of this report also adds five task guides in `.agents/skills/`, moves the hand-made motion runbook there and links the guides from `AGENTS.md`.
 
 Paths that end in `.ts` name files of Scim.GG, and so do paths that a sentence gives as Scim.GG's. All other paths name files of this repo.
 
@@ -18,9 +18,9 @@ Recommendations, in the order of what they save:
 | 2 | Rewrite `AGENTS.md` as the rules of each area, with one reference file behind it. | About 80 KB of reading before a feature session, against 15 to 20 KB | [Layout](#the-layout) | Medium, docs only |
 | 3 | One current-state doc per subsystem in `docs/architecture/`. | Reading a chain of seven ADRs to learn what region import does today | [Layout](#the-layout) | Medium, in steps |
 | 4 | One command that prints a definition, a model or a group by id. | A new probe script in each session that needs to look at cache data | [Inspection](#2-one-command-to-look-at-cache-data) | Small |
-| 5 | Remember the terrain noise, and stop checking a model again on each internal copy. | The Python part of one region import falls from 2.9 s to between 1.1 and 2.2 s | [Speed](#3-three-measured-hot-spots) | Small, and one design choice |
+| 5 | Remember the terrain noise, and stop checking a model again on each internal copy. | The Python part of one region import falls from 2.9 s to between 1.1 and 2.2 s. In Blender the whole import of region 48_50 falls from 4.7 s to 3.3 s | [Speed](#3-three-measured-hot-spots) | Small, and one design choice |
 | 6 | A `.ignore` file for search tools. | Search hits inside 200 fixture files that each hold a line over 5,000 characters | [Search](#4-keep-searches-out-of-fixtures) | Tiny |
-| 7 | Task guides in `.agents/skills/`. | Procedures that each session works out again | [Layout](#task-guides) | Small each |
+| 7 | Task guides in `.agents/skills/`, and the workflow of this repo as skills of its own. | Procedures that each session works out again, and 17 KB of workflow rules that were written for a tool that serves every repo | [Layout](#task-guides) | Small each |
 | 8 | Tests that enforce the doc rules. | Docs that drift: 7 dead links, a module map that names 10 of 97 Python files | [Guards](#5-tests-that-keep-the-docs-true) | Small |
 | 9 | A register of open questions. | About 110 lines that mark a claim as unverified, spread over code, research, ADRs and specs | [Layout](#facts-and-open-questions) | Medium |
 | 10 | Build the seam normal merge of touching locs, with Scim.GG as a second reading. | A visible lighting seam that ADR 0027 left for a follow-up issue | [Rendering](#6-rendering-gaps) | Medium |
@@ -29,10 +29,11 @@ Recommendations, in the order of what they save:
 
 - Both repos were read in full where they overlap: cache reading, definition decoders, models, colour and light, regions, animation, tests, tooling and agent docs.
 - The measurements ran in a Linux cloud container, with snapshot 430 downloaded from OpenRS2. The scripts were scratch files and are not in the repo.
-- Blender is not installed there. No Blender test ran, and no time inside Blender was measured. The region timings below cover the Python that runs before Blender builds objects, with `bpy` replaced by a stand-in.
+- Blender is not installed there. No Blender test ran, and no time inside Blender was measured. The region timings below cover the Python that runs before Blender builds objects, with `bpy` replaced by a stand-in. A later run in headless Blender on the owner's machine measured the whole import (see [Speed](#3-three-measured-hot-spots)).
 - Both clones are shallow. The history of Scim.GG's agent docs is not visible, so this report describes its layout as it stands and does not say how it got there.
 - The source of the `agent-skills` commands was not readable. The layout below therefore leaves every file that those commands may read where it is. The source of agent-skills 0.20.0 now settles what they read: the `agent-skills` CLI reads `docs/agents/workflow.md` and the `## Workflow` block of `AGENTS.md` or `CLAUDE.md`, and it names the first of `CODING_STANDARDS.md`, `AGENTS.md` and `CLAUDE.md` as the standard. It reads no other file of `docs/agents/`. The `/agent-skills:setup-workflow` command also checks and rewrites `docs/agents/issue-tracker.md`.
 - This report lands under the rules of `docs/agents/workflow.md` on `main`: one task issue for each pull request, and a review decision comment, without which `agent-skills land` refuses to merge.
+- On 2026-12-05 the owner decided that this repo moves from the `agent-skills` workflow to skills of its own in `.agents/skills/`. The layout and the order below follow that decision. Until the steps of [The workflow file](#the-workflow-file) are done, `main` keeps the `## Workflow` block of `AGENTS.md` and `docs/agents/workflow.md`.
 
 ## Why Scim.GG loads fast and draws right
 
@@ -74,7 +75,7 @@ The repo has generators and one round-trip script, and no command that answers "
 
 ### Docs point outside the repo
 
-- 204 references name a `<scratch folder ...>`, 182 of them (on 98 lines) in `82-gltf-export.md`. 19 of them name one of 15 dated folders, and 185 name no folder. 26 live docs name material that exists only on the owner's machine.
+- 204 references name a `<scratch folder ...>`, 182 of them (on 98 lines) in `82-gltf-export.md`. 19 of the 204 name one of 15 dated folders, and 185 name no folder. 26 live docs name material that exists only on the owner's machine.
 - 29 pointers have the form `git show <sha>:<path>` and name two commits, 17 of them outside `spec/old/` and `tasks/old/`. A shallow clone, which is what a cloud session gets, holds neither.
 - 7 of 451 relative links are dead, all of them in `tasks/old/`.
 
@@ -126,7 +127,18 @@ Measured and not worth a change:
 - A shared fixture for the synthetic cache of the Blender tests. 420 tests build it, and one build takes 5 ms.
 - The lighting pass (21%) has no cheap fix that was found.
 
-The owner's machine imports region 51_49 in 6 to 9 seconds (ADR 0033). How that splits between Python and Blender is not known, so the gain inside Blender will be smaller than the table suggests.
+A later run measured the whole import in headless Blender on the owner's machine. It timed `region_import.import_region`, and each value is the best of three runs in milliseconds:
+
+| Variant | Region 48_50 | Region 50_53 | Region 51_49 |
+| --- | --- | --- | --- |
+| As committed | 4,722 | 10,173 | 2,641 |
+| Terrain noise remembered | 4,418 | 9,938 | 2,189 |
+| Model check skipped on every construction (upper bound) | 3,553 | 7,573 | 2,136 |
+| Both | 3,296 | 6,906 | 1,698 |
+
+In Blender the model check is the larger gain: 0.5 to 2.6 s for a region, against 0.2 to 0.5 s for the noise. Both changes together save 30 to 36% of the import, against 63% of the Python part alone. A profile of region 48_50 (1,498 objects) put 22% of the time in `check` (4,752 calls), 21% in `model_to_object`, 19% in `load_terrain` and 18% in `loc_light`. All cache reads together took under 5%.
+
+ADR 0033 gives 6 to 9 seconds for region 51_49 on the owner's machine, and this run took 2.6 s. The cause of the difference was not measured.
 
 ### 4. Keep searches out of fixtures
 
@@ -198,12 +210,12 @@ CLAUDE.md                     @AGENTS.md, as today
 CODING_STANDARDS.md           as today, plus the source table and the order of sources
 GLOSSARY.md                   as today
 .ignore                       new
-.agents/skills/<task>/SKILL.md   new task guides
+.agents/skills/<task>/SKILL.md   task guides, and the workflow of this repo
 docs/
   agent-reference.md          new: one section per area of AGENTS.md
   agents/
-    workflow.md               stays: `agent-skills` reads it
-    issue-tracker.md          stays
+    workflow.md               goes when each of its sections has a new home
+    issue-tracker.md          goes with it
   architecture/
     README.md                 the layer rule, where changes belong, the module map, the index
     cache.md                  js5 store, cache profiles, definition decoders, keys
@@ -235,17 +247,17 @@ Three choices in this tree differ from Scim.GG on purpose:
 
 | Today | Becomes | Note |
 | --- | --- | --- |
-| `AGENTS.md` | Rewritten, see the draft below | Keep the `## Every task` heading and the verify line: the workflow names them |
+| `AGENTS.md` | Rewritten, see the draft below | While `docs/agents/workflow.md` exists, keep the `## Every task` heading and the verify line, because that file names them |
 | `docs/agents/architecture.md`, sections 1 to 3 | `docs/agent-reference.md` | Extension boundary, types and Blender data access, saved-file compatibility |
 | `docs/agents/architecture.md`, Module design | `docs/architecture/README.md` | Rewritten as the current state, with no dates, and with every Python file |
 | `docs/agents/testing.md` | `docs/agent-reference.md`, sections Tests and Reference data | The fixture recipes become a task guide |
 | `docs/agents/blender.md` | `docs/agent-reference.md`, section Blender | |
-| `docs/agents/workflow.md`, `issue-tracker.md` | Stay | `agent-skills land` reads `## Checks` and `## Evidence paths` from this path, and `agent-skills brief` reads every section, `## Unattended run` included |
+| `docs/agents/workflow.md`, `issue-tracker.md` | Rules in `AGENTS.md`, skills in `.agents/skills/`, or removal | See [The workflow file](#the-workflow-file). `agent-skills` reads both files until then |
 | `CODING_STANDARDS.md` | Stays, and gains the source table | The review stage names it as the standard |
 | `docs/research/model-formats.md` | Stays as the facts file for models | Its source table moves to `CODING_STANDARDS.md` |
 | `docs/research/13-npc-rigs.md`, `160-npc-clips.md`, `67-shared-scenery-materials.md`, `82-gltf-export.md` | The same files without the issue number | The findings of `82-gltf-export.md` go into `docs/architecture/export.md`, and the 135 KB log stays as research |
 | `docs/scripted-use.md` | `docs/architecture/scripting.md` | |
-| `docs/hand-made-motion.md` | `.agents/skills/hand-made-motion/SKILL.md` | It is a runbook already |
+| `docs/hand-made-motion.md` | `.agents/skills/hand-made-motion/SKILL.md` | Done in the pull request of this report |
 | `scripts/named-client/README.md` | Stays, with a task guide that points to it | |
 | `docs/animation-workflow.md`, `docs/osrs-cache-workflow.md` | `docs/guides/` | They are written for a user of the add-on |
 | `docs/adr/`, `docs/ideas/`, `spec/`, `tasks/old/` | Stay | `tasks/old/` and `spec/old/` go into `.ignore` |
@@ -270,19 +282,42 @@ Scim.GG labels each entry as a policy, an inference, an observation or unverifie
 
 ### Task guides
 
-A task guide is for a procedure that a session would otherwise work out from several docs. Candidates here, each with the steps and the tests that check them:
+A task guide is for a procedure that a session would otherwise work out from several docs. Each holds the steps and the tests that check them:
 
-| Guide | Steps it holds today |
+| Guide | Steps it holds | State |
+| --- | --- | --- |
+| `add-config-decoder` | Find the opcode table in the named client, refuse unknown opcodes and trailing bytes, record a fixture with a second reader, run `scripts/extract-config-fixtures.py` | Written |
+| `add-model-fixture` | Copy the model, write the RuneLite reference with `ModelReference.java`, never write an expected value from the code under test | Written |
+| `run-blender-tests` | Profile isolation, one test file with `scripts/test-blender.sh`, the shard variable, what the push hook covers | Written |
+| `inspect-cache` | The commands of `scripts/cache.py`, and when to trace a fixture | Waits for `scripts/cache.py` |
+| `change-region-import` | The fixture region, which tests need the cache, how to measure with `scripts/measure-region-materials.py` | Written |
+| `name-client-symbol` | `scripts/lookup-client.py`, then a row in `docs/research/client-names.tsv` | Written |
+| `hand-made-motion` | The runbook that was `docs/hand-made-motion.md` | Moved |
+
+Scim.GG puts them in `.agents/skills/` so that no tool owns them, and lists them in the second paragraph of `AGENTS.md`. This repo now does the same: `AGENTS.md` links each guide, and `CLAUDE.md` holds only `@AGENTS.md`, so every agent finds them through one file.
+
+### The workflow file
+
+The owner decided on 2026-12-05 that this repo leaves the `agent-skills` workflow, because one workflow for every repo is too broad for this one. Three files tie the repo to that tool: the `## Workflow` block of `AGENTS.md`, `docs/agents/workflow.md` (17 KB, 13 sections) and `docs/agents/issue-tracker.md`.
+
+A task guide replaces none of them. A guide says how to do one kind of step, and the workflow file holds the rules of the process. Each section therefore needs a home before the file goes. The table is a proposal, and each row is a choice for the owner.
+
+| Section of `workflow.md` | Proposed home |
 | --- | --- |
-| `add-config-decoder` | Find the opcode table in the named client, refuse unknown opcodes and trailing bytes, record a fixture with a second reader, run `scripts/extract-config-fixtures.py` |
-| `add-model-fixture` | Copy the model, write the RuneLite reference with `ModelReference.java`, never write an expected value from the code under test |
-| `run-blender-tests` | Profile isolation, one test file with `scripts/test-blender.sh`, the shard variable, what the push hook covers |
-| `inspect-cache` | The commands of `scripts/cache.py`, and when to trace a fixture |
-| `change-region-import` | The fixture region, which tests need the cache, how to measure with `scripts/measure-region-materials.py` |
-| `name-client-symbol` | `scripts/lookup-client.py`, then a row in `docs/research/client-names.tsv` |
-| `hand-made-motion` | Today's runbook |
+| Helpers | Removal, with the CLI. A `gh` command that stays goes into the skill that uses it |
+| Stages | Removal. `AGENTS.md` says: one issue, one branch, one pull request |
+| Labels | A skill for issues, with the `gh` commands of `issue-tracker.md` |
+| Design | A rule in `AGENTS.md`: read `GLOSSARY.md` and `docs/adr/` first, and record a settled decision as an ADR |
+| Spec | A rule in `AGENTS.md`: the path `spec/<issue>-<slug>.md` |
+| Plan | The skill for issues: sub-issues, native blockers and the task body |
+| Build | Rules in `AGENTS.md`: the branch and commit names, the verify command and the closing keyword. The Blender test rules are in `run-blender-tests` |
+| Commit review, Review | One skill for the review: a reviewer that did not write the code, and where its decision is recorded |
+| Earlier layout | `docs/architecture/README.md`, as history. It is not a process rule |
+| Checks | A skill for the merge. Today `agent-skills land` runs `prek run --all-files` and refuses a pull request without a review decision. The skill states the same two conditions, or a script checks them |
+| Unattended run | A skill of its own. An unattended run needs a gate to merge on, so this skill names it |
+| Reports and output decisions | Rules in `AGENTS.md`: a decision goes on the issue, and a choice that changes what the user sees goes to the user first |
 
-Scim.GG puts them in `.agents/skills/` so that no tool owns them, and lists them in the second paragraph of `AGENTS.md`. The same place works here. The `/agent-skills` stages are a different thing and stay as they are: they order the work of an issue, and a task guide says how to do one kind of step.
+When the last section has moved, the `## Workflow` block leaves `AGENTS.md`.
 
 ### Draft of `AGENTS.md`
 
@@ -293,15 +328,16 @@ Each rule below is in the repo today, in the place named in brackets. The lines 
 
 An extension for Blender 5.2 or later that imports, edits and exports RuneScape client models. When you work in an area below, read its section of [the reference](docs/agent-reference.md) and the subsystem doc that [the architecture index](docs/architecture/README.md) names. Terms follow [GLOSSARY.md](GLOSSARY.md).
 
-Task guides: add a config decoder, add a model fixture, run Blender tests, inspect the cache, change region import, name a client symbol, key a motion by hand.
+Task guides: [add a config decoder](.agents/skills/add-config-decoder/SKILL.md), [add a model fixture](.agents/skills/add-model-fixture/SKILL.md), [run Blender tests](.agents/skills/run-blender-tests/SKILL.md), [inspect the cache](.agents/skills/inspect-cache/SKILL.md) (new), [change region import](.agents/skills/change-region-import/SKILL.md), [name a client symbol](.agents/skills/name-client-symbol/SKILL.md) and [key a motion by hand](.agents/skills/hand-made-motion/SKILL.md). Start with the guide for the task.
 
 ## Every task
 
 - Use uv and Python 3.13.
 - Run `prek run --all-files` to verify a change to code. A change to docs only needs the link check. (new)
-- Read the workflow before planning, implementing, committing or reporting outside an `/agent-skills` stage.
-- Use placeholders in place of local paths and personal details. Leave AI attribution out.
-- Build only when requested.
+- One issue, one branch, one pull request. The guides for issues, the review, the merge and unattended runs hold the process rules. (new)
+- Specs are files at `spec/<issue>-<slug>.md`. ADRs go in `docs/adr/`. [AGENTS.md]
+- Use placeholders in place of local paths and personal details.
+- Build only when requested, with the commands in the Blender section of the reference.
 
 ## Layers
 
@@ -335,6 +371,7 @@ Task guides: add a config decoder, add a model fixture, run Blender tests, inspe
 - Where RuneLite and a client disagree, the client wins. [model-formats.md]
 - A claim that is not checked goes into the open questions with what would settle it. (new)
 - A choice that the inputs do not decide is the owner's. Report it, do not fill it in. [CODING_STANDARDS.md]
+- Before you read `gamepack-149.jar` with `javap`, follow the guide to name a client symbol. [AGENTS.md]
 
 ## Tests
 
@@ -366,23 +403,23 @@ That draft is about 3 KB, the size of today's file. It replaces the reading list
 
 ## A possible order
 
-Each step is one issue and is useful without the next.
+Each step is one issue and is useful without the next. The task guides are no longer a step: the pull request of this report adds six of the seven.
 
 1. `.ignore`, and the link fixes.
 2. The cache pin, `scripts/fetch-cache.py`, one finder and one marker.
-3. `scripts/cache.py`.
-4. The terrain noise, and the terrain that is loaded twice.
-5. `docs/agent-reference.md` from the three agent docs, and the new `AGENTS.md`. agent-skills 0.20.0 reads the `## Workflow` block of `AGENTS.md` and none of the three agent docs.
-6. `docs/architecture/README.md` with the module map and "Where changes belong", and the test that keeps the map complete.
-7. One subsystem doc per pull request, regions first because its ADR chain is the longest.
-8. `open-questions.md`, filled from the marks of one subsystem at a time.
-9. Task guides, each when its procedure next comes up.
-10. An ADR on the model check, then the change.
+3. `scripts/cache.py`, with the `inspect-cache` guide.
+4. An ADR on the model check, then the change. In Blender it saves more than the terrain noise.
+5. The terrain noise, and the terrain that is loaded twice.
+6. The workflow file: one pull request for each home in [The workflow file](#the-workflow-file), then the `## Workflow` block leaves `AGENTS.md`.
+7. `docs/agent-reference.md` from the three agent docs, and the new `AGENTS.md`.
+8. `docs/architecture/README.md` with the module map and "Where changes belong", and the test that keeps the map complete.
+9. One subsystem doc per pull request, regions first because its ADR chain is the longest.
+10. `open-questions.md`, filled from the marks of one subsystem at a time.
 11. The seam normal merge.
 
 ## Not verified
 
-- Time inside Blender, and the Blender suite. Blender was not installed where this ran.
-- How the owner's 6 to 9 seconds for a region splits between Python and Blender.
+- The Blender suite as a whole. The first measurement ran without Blender. The later run covers the time of an import inside Blender and the count of the tests that skip.
+- Why ADR 0033 gives 6 to 9 seconds for region 51_49 and the later headless run took 2.6 s.
 - Whether the two commits behind the `git show` pointers exist in a full clone. They are missing from a shallow one.
 - Scim.GG's rendering was compared by reading its code, not by drawing the same model in both.
