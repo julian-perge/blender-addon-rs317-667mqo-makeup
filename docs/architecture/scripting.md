@@ -1,8 +1,24 @@
-# Scripted use
+# Scripting
 
-A script builds a scene through `rsps_toolkit.blender.scripting` in headless Blender. The add-on is not enabled, and every input is an argument ([ADR 0031](adr/0031-scripts-call-one-module-that-reads-no-preference.md)). The spec is [spec/170-scripted-use.md](../spec/170-scripted-use.md).
+This file is the subsystem doc of scripting in the [architecture index](README.md): the one module that a script of another repo calls to build a scene in headless Blender. The calls build regions, players, NPCs, items, spot effects, chatheads, clips and travel. The other subsystem docs describe what each call builds.
 
-## Start
+## What it does now
+
+A script runs in headless Blender, puts `src/` of this repo on `sys.path` and imports `rsps_toolkit.blender.scripting`. The add-on does not have to be enabled. Every input is an argument: the cache folder, the brightness and each choice of the scene. No function reads a preference or a property of the panel, and none registers a class.
+
+Each function builds one thing and returns what it made: `Regions`, `Player`, `Npc`, `SpotEffect`, `Chathead`, an item object or an NLA strip. The script places, scales and renders the result itself. Everything is in game units, so one tile is 128 Blender units.
+
+The functions call the same lower functions as the operators and the panel. A region import is `region_import.import_region`, a player is built from a plain `Look` with the rules of the panel, and a clip is baked as the Bake Clip button bakes it. The frame rate and the frame range of the scene stay as they are, unless the script asks.
+
+## Where the code is
+
+| File | Role |
+| --- | --- |
+| `blender/scripting.py` | Holds every function and result type that a script calls. It reads no preference. |
+
+The module leans on the other subsystems: `blender/region_import.py` and `blender/region_files.py` (regions), `formats/appearance_look.py` and `blender/appearance_collection.py` (players), `blender/npc_collection.py`, `formats/chathead.py` and `formats/spot_effect.py` (npcs-and-effects), `blender/appearance_clip.py` and `formats/travel.py` (animation), and `formats/item_model.py` (players). The calls below show one example of each function.
+
+### Start
 
 ```bash
 <path to blender> --background --factory-startup --python-exit-code 1 --python <script.py>
@@ -27,7 +43,7 @@ An installed extension gives the same module as `bl_ext.<repo>.rsps_toolkit.blen
 
 Everything is in game units: a tile is 128 units wide, and a player is about 200 units tall. Scale the scene with a parent object of your own.
 
-## Regions
+### Regions
 
 ```python
 regions = scripting.import_region(
@@ -49,7 +65,7 @@ point = regions.tile_point(3284, 3157)  # a Vector: the centre of a world tile a
 - The first call with `saved_folder` imports the region and writes `region-<x>_<y>.blend`. A later call appends that file. A file from another add-on version, cache, brightness or clearance is imported again and written again.
 - Use `decoration_clearance` for a render with only a depth test, such as EEVEE. Leave it out for the RS Scene export.
 
-## Players
+### Players
 
 ```python
 look = Look(
@@ -64,7 +80,7 @@ player.collection, player.rig, player.parts
 
 A look starts from the default look of the body type. An item goes to the slot that `data/item_wear.json` gives it, and it empties the slots that it hides, as the panel's Search does.
 
-## NPCs
+### NPCs
 
 ```python
 cave = scripting.import_region(CACHE, 50, 154, brightness=BRIGHTNESS)
@@ -73,11 +89,11 @@ zombie.collection, zombie.rig, zombie.mesh
 scripting.bake_clip(zombie, CACHE, 5565, start=0, repeat_until=90)  # stand 5565 of the Zombie 30
 ```
 
-- The NPC body is lit with the light of its NPC definition, scaled as the definition says and rigged for the frame map of its stand sequence ([ADR 0025](adr/0025-an-npc-is-created-and-baked-only.md)). The scale is on the rig.
+- The NPC body is lit with the light of its NPC definition, scaled as the definition says and rigged for the frame map of its stand sequence ([ADR 0025](../adr/0025-an-npc-is-created-and-baked-only.md)). The scale is on the rig.
 - `name` defaults to the NPC's name, such as `Zombie`.
 - A clip on another frame map is refused. The stand and walk sequences of the definition, and the NPC clips of `data/npc_clips.json`, fit the rig.
 
-## Clips
+### Clips
 
 ```python
 strip = scripting.bake_clip(player.collection, CACHE, 819, start=0, repeat_until=90)  # walk 819, again and again
@@ -89,7 +105,7 @@ scripting.bake_clip(player.collection, CACHE, 808, start=90)  # stand 808 from f
 - A strip holds its last pose until the next strip starts. Two strips cannot overlap.
 - The frame rate and the frame range of the scene stay as they are. A clip plays at its game speed at 50 frames in a second. `set_scene_timing=True` sets the rate and the range as the Bake Clip button does.
 
-## Travel
+### Travel
 
 ```python
 path = [regions.tile_point(3284, 3154 + step) for step in range(4)]
@@ -99,30 +115,30 @@ scripting.key_travel(player.rig, path[::-1], start=last_frame, run=True)  # a ru
 
 The function keys the location of the rig object. It does not turn the player: set `player.rig.rotation_euler.z` yourself.
 
-## Items
+### Items
 
 ```python
 waterskin = scripting.import_item(CACHE, 1823, brightness=BRIGHTNESS)  # the inventory model with the item light
 scripting.attach_to_joint(waterskin, player.rig, "hand.R", offset=(0.0, 0.0, 0.0), rotation=(0.0, 0.0, 0.0))
 ```
 
-- An item is lit as the client lights it ([ADR 0032](adr/0032-an-item-is-lit-with-the-item-light-of-the-client.md)), in the `rs_lit` emission material of players.
+- An item is lit as the client lights it ([ADR 0032](../adr/0032-an-item-is-lit-with-the-item-light-of-the-client.md)), in the `rs_lit` emission material of players.
 - `offset` is in game units in the axes of the joint, and `rotation` is an XYZ Euler in radians.
 - The joints of a player are `root`, `spine`, `head`, `upper_arm.L`, `forearm.L`, `hand.L`, `thigh.L`, `shin.L`, `foot.L` and the same with `.R`.
 - The attached object takes the scale of its joint. A baked clip can scale a joint by a few parts in a thousand, because the bake fits each joint to the client's vertices.
-- A textured face shows its texture times the light of the client, and a plain face with a face alpha covers (256 - alpha) / 256 of its pixels. A face that the client never draws is left out ([ADR 0036](adr/0036-textured-faces-and-face-alpha-show-as-the-client-draws-them.md)). The same holds for the worn items of a player, such as the Fire cape 6570.
+- A textured face shows its texture times the light of the client, and a plain face with a face alpha covers (256 - alpha) / 256 of its pixels. A face that the client never draws is left out ([ADR 0036](../adr/0036-textured-faces-and-face-alpha-show-as-the-client-draws-them.md)). The same holds for the worn items of a player, such as the Fire cape 6570.
 
 ```python
 vial = scripting.import_item(CACHE, 227, brightness=BRIGHTNESS)  # Vial of water: glass faces with face alpha
 ```
 
-## Paint order
+### Paint order
 
 ```python
 scripting.paint_in_client_order(player, attached=[waterskin])  # after the player and its attached items exist
 ```
 
-- A renderer with a depth test, such as EEVEE, then shows the faces of the player in the order that the client paints them: the visor slits of a full helm stop flickering, and an amulet shows over a platebody ([ADR 0039](adr/0039-a-scripted-player-paints-in-the-client-order-by-moving-each-face-along-its-view-ray.md)).
+- A renderer with a depth test, such as EEVEE, then shows the faces of the player in the order that the client paints them: the visor slits of a full helm stop flickering, and an amulet shows over a platebody ([ADR 0039](../adr/0039-a-scripted-player-paints-in-the-client-order-by-moving-each-face-along-its-view-ray.md)).
 - Each mesh part gets a Geometry Nodes modifier, `RS Paint Order`, that reads the active camera of the scene on each frame and moves each vertex along its view ray. The picture of the vertex stays where it was, for a perspective and for an orthographic camera. With no camera nothing moves.
 - `attached` takes the items put on a joint with `attach_to_joint`. They are painted as render priority 10, so the hand does not cover them.
 - Call it again after a bake whose clip holds an item: the held item gets the modifier. Pass the same `reach` again, because a call with no reach removes the limit.
@@ -132,7 +148,7 @@ scripting.paint_in_client_order(player, attached=[waterskin])  # after the playe
 - Duplicate Player and Update rebuild a player without the modifier. Call the function again on the new player.
 - NPCs, chatheads and spot effects do not get it yet.
 
-## Spot effects
+### Spot effects
 
 ```python
 smoke = scripting.create_spot_effect(CACHE, 86, brightness=BRIGHTNESS, start=0, joint=(player.rig, "head"))
@@ -140,11 +156,11 @@ smoke.start, smoke.end  # shown from frame 0, hidden from smoke.end on
 puff = scripting.create_spot_effect(CACHE, 86, brightness=BRIGHTNESS, location=tuple(point), height=100.0)
 ```
 
-- A spot effect is lit as the client lights it and plays its sequence once from `start` ([ADR 0037](adr/0037-a-spot-effect-is-an-npc-collection-that-plays-its-sequence-once.md)). The server gives the delay of a spot effect in the game, so the script picks `start`.
+- A spot effect is lit as the client lights it and plays its sequence once from `start` ([ADR 0037](../adr/0037-a-spot-effect-is-an-npc-collection-that-plays-its-sequence-once.md)). The server gives the delay of a spot effect in the game, so the script picks `start`.
 - At a point, `height` lifts it in game units, as the client lifts it on an actor. On a joint, `offset` is in the axes of the joint, as for `attach_to_joint`.
 - The rig holds the scale and the turn of the spot effect. A spot effect with no sequence has no rig and shows on the frame `start` only, as the client ends it on the next tick.
 
-## Chatheads
+### Chatheads
 
 ```python
 head = scripting.create_player_chathead(CACHE, look, brightness=BRIGHTNESS, location=(0.0, 0.0, 0.0))
@@ -153,12 +169,40 @@ man = scripting.create_npc_chathead(CACHE, 3078, brightness=BRIGHTNESS, location
 scripting.bake_clip(man, CACHE, scripting.chat_clip("chatneu1"), start=0)
 ```
 
-- A chathead is lit with the widget light `(64, 768, -50, -10, -50)` of the client, and a chat clip plays with its chat frames ([ADR 0038](adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md)).
+- A chathead is lit with the widget light `(64, 768, -50, -10, -50)` of the client, and a chat clip plays with its chat frames ([ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md)).
 - A player chathead takes the chathead models of the kits and the head models of the worn items of the look.
 - The rig fits the human chat clips (frame map 82). For a goblin, ent or skull head, give `rig_sequence` a chat clip of that head, such as `scripting.chat_clip("chatgoblin1")`.
 - `scripting.chat_clip(name)` gives the id of a chat clip by its name in `seq.sym`, such as chathap1 (567), chatneu1 (588), chatshock1, chatlaugh1, chatsad1 and chatang1.
 - The script places its own camera: the client turns and zooms a chathead in the dialogue box.
 
-## Not here
+## Rules
 
-Scenery animation, texture animation, levels above 0 and bridge tiles.
+1. One tile is 128 game units, and a scene is in game units (`GLOSSARY.md`, Tile).
+2. One Blender frame of a baked clip is one client tick, so a clip plays at its game speed at 50 frames in a second (`appearance_clip.CLIP_FPS`). The 20 ms tick is unverified for revision 149 ([open question](../open-questions.md#animation-client-tick-length)).
+3. A walk moves one tile in 30 frames, and a run moves one tile in 15 frames. A step to a diagonal tile takes the time of a straight step (`formats/travel.py`, [ADR 0035](../adr/0035-travel-keys-one-tile-in-30-frames.md)). The walk speed is the owner's statement. The run speed and the diagonal step are general knowledge of the game and are not checked in the client ([open question](../open-questions.md#animation-run-speed)).
+4. An item is lit as the client lights an inventory model: `64 + ambient`, `768 + contrast` and the direction `-50, -10, -50` (`item_model.item_lighting`, from `iz.p` of the revision 149 client; [ADR 0032](../adr/0032-an-item-is-lit-with-the-item-light-of-the-client.md)).
+5. A chathead is lit with the widget light `(64, 768, -50, -10, -50)` (`chathead.WIDGET_LIGHTING`, [ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md)). The human chat clips share frame map 82, the frame map of chatneu1 (588) (`docs/research/chatheads.md`).
+6. A spot effect plays its sequence once from `start`. A spot effect with no sequence shows on the frame `start` only, as the client ends it on the next tick (`ap.fb` of the revision 149 client, [ADR 0037](../adr/0037-a-spot-effect-is-an-npc-collection-that-plays-its-sequence-once.md)).
+
+## Decisions in force
+
+- [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md): scripts call one module, and it reads no preference.
+- [ADR 0025](../adr/0025-an-npc-is-created-and-baked-only.md): an NPC is created and baked only.
+- [ADR 0033](../adr/0033-a-saved-region-carries-a-key-and-a-stale-file-is-imported-again.md): a saved region carries a key, and a stale file is imported again.
+- [ADR 0034](../adr/0034-the-wall-decoration-clearance-moves-objects-along-their-mean-face-normal.md): the wall decoration clearance moves objects along their mean face normal.
+- [ADR 0035](../adr/0035-travel-keys-one-tile-in-30-frames.md): travel keys one tile in 30 frames.
+- [ADR 0032](../adr/0032-an-item-is-lit-with-the-item-light-of-the-client.md): an item is lit with the item light of the client.
+- [ADR 0036](../adr/0036-textured-faces-and-face-alpha-show-as-the-client-draws-them.md): textured faces and face alpha show as the client draws them.
+- [ADR 0037](../adr/0037-a-spot-effect-is-an-npc-collection-that-plays-its-sequence-once.md): a spot effect is an NPC collection that plays its sequence once.
+- [ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md): a chathead is an NPC collection lit with the widget light.
+- [ADR 0039](../adr/0039-a-scripted-player-paints-in-the-client-order-by-moving-each-face-along-its-view-ray.md): a scripted player paints in the client order by moving each face along its view ray.
+
+## Known limitations
+
+- **No scenery animation, no texture animation, no level above 0 and no bridges.** A region shows its level 0 as still scenery. Under a bridge the user sees the level 0 ground and not the bridge, and the report of the import names the bridge tiles.
+- **No scenery of a neighbour region.** Each region of `import_regions` is imported on its own. Only the placements of a region write its loc shadows, so a terrain corner at the edge of a region is lighter than in the client where a loc of the next region stands next to it.
+- **Travel does not turn the actor.** `key_travel` keys the location of the rig only, so the script sets `rotation_euler.z` itself.
+- **Paint order is for players only.** NPCs, chatheads and spot effects get no `RS Paint Order` modifier, so their faces can flicker in a renderer with a depth test.
+- **Duplicate Player and Update drop the paint order.** The script calls `paint_in_client_order` again on the new player.
+- **A chathead has no camera of its own.** The client turns and zooms a chathead in the dialogue box. The script places its own camera.
+- **`Regions.tile_point` can read the cache after the call.** It loads the terrain of a region when it first needs a height. A cache folder that is moved or changed after the call makes that read fail or give other heights.
