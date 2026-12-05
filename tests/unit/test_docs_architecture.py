@@ -10,6 +10,7 @@ MODULE_SUBSYSTEMS = (*SUBSYSTEMS, "package")
 # The five headings are the five parts in the section "A subsystem doc" of docs/research/scimgg-comparison.md.
 SUBSYSTEM_DOC_HEADINGS = ["What it does now", "Where the code is", "Rules", "Decisions in force", "Known limitations"]
 LINK_TARGET = re.compile(r"\]\(([^)\s]+)\)")
+CODE_SPAN = re.compile(r"`([^`]+)`")
 
 
 def table_rows(text: str, heading: str) -> list[list[str]]:
@@ -61,6 +62,23 @@ def subsystem_doc_problems(text: str, folder: Path) -> list[str]:
         ]
         if headings != SUBSYSTEM_DOC_HEADINGS:
             problems.append(f"{name}: {link.group(1)} has the headings {headings}")
+    return problems
+
+
+def code_table_problems(text: str, folder: Path) -> list[str]:
+    problems = []
+    modules = module_subsystems(text)
+    for name, _covers, doc in table_rows(text, "Subsystem docs"):
+        link = LINK_TARGET.search(doc)
+        if link is None or not (folder / link.group(1)).is_file():
+            continue
+        rows = table_rows((folder / link.group(1)).read_text(encoding="utf-8"), "Where the code is")
+        named = {path for row in rows for path in CODE_SPAN.findall(row[0])}
+        problems += [
+            f"{name}: the code table of {link.group(1)} does not name {path}"
+            for path, subsystem in modules
+            if subsystem == name and path not in named
+        ]
     return problems
 
 
@@ -175,3 +193,37 @@ def test_a_linked_subsystem_doc_with_the_five_headings_and_a_row_without_a_link_
 
 def test_a_link_to_a_subsystem_doc_that_does_not_exist_is_reported(tmp_path: Path) -> None:
     assert subsystem_doc_problems(MADE_UP_README, tmp_path) == ["cache: no file cache.md"]
+
+
+def test_at_least_one_subsystem_doc_is_linked() -> None:
+    rows = table_rows(README.read_text(encoding="utf-8"), "Subsystem docs")
+
+    assert [row[0] for row in rows if LINK_TARGET.search(row[2])]
+
+
+def test_the_code_table_of_every_linked_subsystem_doc_names_every_module_of_its_subsystem() -> None:
+    assert code_table_problems(README.read_text(encoding="utf-8"), README.parent) == []
+
+
+def test_a_module_missing_from_the_code_table_of_its_subsystem_doc_is_reported(tmp_path: Path) -> None:
+    (tmp_path / "cache.md").write_text(
+        "# Cache\n\n## Where the code is\n\n| File | Role |\n| --- | --- |\n| `formats/other.py` | Reads. |\n\n"
+        "## Rules\n\n| Rule | Code |\n| --- | --- |\n| A rule. | `formats/js5.py` |\n"
+    )
+
+    assert code_table_problems(MADE_UP_README, tmp_path) == [
+        "cache: the code table of cache.md does not name formats/js5.py"
+    ]
+
+
+def test_a_code_table_that_names_every_module_of_its_subsystem_has_no_problem(tmp_path: Path) -> None:
+    (tmp_path / "cache.md").write_text(
+        "# Cache\n\n## Where the code is\n\n| File | Role |\n| --- | --- |\n"
+        "| [`formats/js5.py`](../../src/rsps_toolkit/formats/js5.py) | Reads a group. |\n"
+    )
+
+    assert code_table_problems(MADE_UP_README, tmp_path) == []
+
+
+def test_a_subsystem_doc_that_is_not_linked_or_does_not_exist_has_no_code_table_problem(tmp_path: Path) -> None:
+    assert code_table_problems(MADE_UP_README, tmp_path) == []
