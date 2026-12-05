@@ -265,7 +265,7 @@ def test_the_brightness_setting_changes_the_shown_colour_only(monkeypatch):
 
 
 # A face that repeats a vertex stays out of the mesh (ADR 0005), so the shown colour of that face must not reach the
-# mesh. The timeout stops a test that lets such a face freeze Edit Mode (docs/agents/testing.md).
+# mesh. The timeout stops a test that lets such a face freeze Edit Mode (docs/agent-reference.md, Freeze-prone models).
 @pytest.mark.parametrize("aside", [0, 8], ids=["first", "middle"])
 @pytest.mark.timeout(10, method="thread")
 def test_shown_colours_follow_the_faces_that_stay_in_the_mesh(aside):

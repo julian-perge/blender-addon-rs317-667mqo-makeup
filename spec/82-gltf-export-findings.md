@@ -106,7 +106,7 @@ One issue for each row that does not survive, linked from its row. An issue abou
 
 ## Commands
 
-See [AGENTS.md](../AGENTS.md) and [Blender execution and packaging](../docs/agents/blender.md). Verification for the commit:
+See [AGENTS.md](../AGENTS.md) and [Blender execution and packaging](../docs/agent-reference.md#every-task). Verification for the commit:
 
 ```bash
 prek run --all-files

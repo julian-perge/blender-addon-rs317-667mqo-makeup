@@ -72,7 +72,7 @@ tests/js5_builder.py                       may gain a small item-definition enco
 
 ## Code style
 
-Follow [CODING_STANDARDS.md](../../CODING_STANDARDS.md), [docs/agents/architecture.md](../../docs/agents/architecture.md) and the existing operators (`RS_OT_import_model`, `RSPS_OT_pick_item`). Messages name the missing thing and the setting to fix, for example `Set the Cache folder in the add-on preferences.` Use the glossary's terms: worn model, recolour, face colour, model, item.
+Follow [CODING_STANDARDS.md](../../CODING_STANDARDS.md), [docs/agent-reference.md](../../docs/agent-reference.md#layers) and the existing operators (`RS_OT_import_model`, `RSPS_OT_pick_item`). Messages name the missing thing and the setting to fix, for example `Set the Cache folder in the add-on preferences.` Use the glossary's terms: worn model, recolour, face colour, model, item.
 
 ## Testing strategy
 

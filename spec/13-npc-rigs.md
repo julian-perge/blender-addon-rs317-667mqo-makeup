@@ -104,7 +104,7 @@ prek run --all-files
 
 ## Project structure
 
-See [AGENTS.md](../AGENTS.md) and [Architecture](../docs/agents/architecture.md). The files of this spec:
+See [AGENTS.md](../AGENTS.md) and [Architecture](../docs/agent-reference.md#layers). The files of this spec:
 
 - `src/rsps_toolkit/formats/npc_definition.py` (new): the NPC decoder and `read_npc`.
 - `src/rsps_toolkit/formats/appearance_rig.py`: joint specs from any frame map.

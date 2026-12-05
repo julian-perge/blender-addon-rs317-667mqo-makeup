@@ -28,7 +28,7 @@ The names are those of the idea comment. A fail records which one broke.
 
 ### Setup
 
-- Claude starts from a new scene in a Blender that has the extension loaded from `src/` and the Blender MCP connected. [Blender execution and packaging](../docs/agents/blender.md) (`Trying the panel by hand`) names the local start scripts.
+- Claude starts from a new scene in a Blender that has the extension loaded from `src/` and the Blender MCP connected. [Blender execution and packaging](../docs/agent-reference.md#every-task) (`Trying the panel by hand`) names the local start scripts.
 - Claude builds the player with Create Player (`rsps.create_appearance_preview`). The player wears a dragon scimitar and has no other requirement.
 - Claude bakes the sword's stand clip with the Bones method (`rsps.pick_weapon_clip`, then `rsps.bake_clip`). The bake sets the scene to 50 fps, so one Blender frame is one client tick.
 - Claude makes the comparison player with Duplicate Player (`rsps.duplicate_player`) and bakes the sword's first attack clip on the copy. The copy stands beside the flourish player, in the same scene, under the same camera and lights.
@@ -67,7 +67,7 @@ Build and verify commands are in [AGENTS.md](../AGENTS.md). The test adds no com
 prek run --all-files
 ```
 
-The Blender for the test is started by hand with the local start script for the Blender MCP (see [Blender execution and packaging](../docs/agents/blender.md)). The cache folder preference must be set before a bake from the cache.
+The Blender for the test is started by hand with the local start script for the Blender MCP (see [Blender execution and packaging](../docs/agent-reference.md#every-task)). The cache folder preference must be set before a bake from the cache.
 
 ## Project structure
 
