@@ -211,18 +211,47 @@ def test_the_model_without_its_set_aside_faces_passes_the_check_and_is_copied_wi
     assert restore_faces(kept, aside) == model
 
 
+def trusted_copy_users(source: str) -> set[str]:
+    users: set[str] = set()
+
+    def visit(node: ast.AST, function: str) -> None:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            function = node.name
+        named = isinstance(node, ast.Name) and node.id == "trusted_copy"
+        attribute = isinstance(node, ast.Attribute) and node.attr == "trusted_copy"
+        if (named or attribute) and function != "trusted_copy":
+            users.add(function)
+        if isinstance(node, ast.alias) and node.name == "trusted_copy" and node.asname is not None:
+            users.add(f"imported as {node.asname}")
+        for child in ast.iter_child_nodes(node):
+            visit(child, function)
+
+    visit(ast.parse(source), "the module")
+    return users
+
+
 def trusted_copy_callers() -> set[tuple[str, str]]:
-    callers = set()
-    for path in sorted(SOURCE.rglob("*.py")):
-        for function in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if not isinstance(function, ast.FunctionDef) or function.name == "trusted_copy":
-                continue
-            for node in ast.walk(function):
-                if isinstance(node, ast.Name) and node.id == "trusted_copy":
-                    callers.add((path.relative_to(SOURCE).as_posix(), function.name))
-                if isinstance(node, ast.Attribute) and node.attr == "trusted_copy":
-                    callers.add((path.relative_to(SOURCE).as_posix(), function.name))
-    return callers
+    return {
+        (path.relative_to(SOURCE).as_posix(), user)
+        for path in sorted(SOURCE.rglob("*.py"))
+        for user in trusted_copy_users(path.read_text(encoding="utf-8"))
+    }
+
+
+@pytest.mark.parametrize(
+    ("source", "users"),
+    [
+        ("def caller(model):\n    return trusted_copy(model)\n", {"caller"}),
+        ("async def caller(model):\n    return model_module.trusted_copy(model)\n", {"caller"}),
+        ("fast = model.trusted_copy\n", {"the module"}),
+        ("from .model import trusted_copy as fast\n", {"imported as fast"}),
+        ("from .model import trusted_copy\n", set()),
+        ("def trusted_copy(model):\n    return trusted_copy\n", set()),
+    ],
+    ids=["call", "attribute-in-async", "module-level", "alias", "plain-import", "the-function-itself"],
+)
+def test_every_form_of_use_of_the_trusted_copy_is_found(source: str, users: set[str]) -> None:
+    assert trusted_copy_users(source) == users
 
 
 def test_only_the_callers_that_the_decision_record_lists_make_a_trusted_copy() -> None:

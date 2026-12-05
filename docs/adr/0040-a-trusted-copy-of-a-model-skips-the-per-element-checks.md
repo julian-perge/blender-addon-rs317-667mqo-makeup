@@ -1,6 +1,6 @@
 # A trusted copy of a model skips the per-element checks
 
-`Model.__post_init__` runs `check` on every construction ([ADR 0004](0004-a-model-checks-only-what-the-old-format-can-hold.md)). `dataclasses.replace` constructs, so each copy of a model checked the whole model again. A region import copies each model several times: for the recolour, for the light, for the move to its tile and for the faces that are set aside. In headless Blender 5.3.0 these four copies made 4,351 of the 4,752 `check` calls of region 48_50, and 6,768 of the 7,551 calls of region 50_53.
+`Model.__post_init__` runs `check` on every construction ([ADR 0004](0004-a-model-checks-only-what-the-old-format-can-hold.md)). `dataclasses.replace` constructs, so each copy of a model checked the whole model again. A region import copies each model several times: for the recolour, for the light, for the move to its tile and for the faces that are set aside. In headless Blender 5.3.0 these four copies made 4,351 of the 4,752 `check` calls of region 48_50, and 5,768 of the 6,551 calls of region 50_53.
 
 The owner decided on 2026-12-05: a copy that cannot change a count of the model skips the check, through one named function. Every other construction still checks.
 
@@ -9,7 +9,7 @@ The owner decided on 2026-12-05: a copy that cannot change a count of the model 
 - **`formats.model.trusted_copy(model, **changes)` is the one function that copies a model without `check`.** No other code skips the check.
 - **A trusted copy still checks the counts.** `check_counts` holds the tests of `check` that need no loop over the elements: the encoding and the profile, the maximum counts, the length of each per-face list, the length of `vertex_skins`, and the lengths of the lists of `new_data`. `check` runs `check_counts` first, and `trusted_copy` runs only `check_counts`. So a trusted caller that breaks a count is refused, at the cost of about 15 `len` calls.
 - **A trusted copy skips the tests that loop over the elements:** the vertex indices of each face, the one-of-colour-or-texture rule, the 16-bit and 8-bit ranges, the texture records, the distance between consecutive vertices, and the texture triangle that each textured face of an old-format model needs.
-- **Only the callers in the table below use `trusted_copy`.** A unit test reads every call of `trusted_copy` in `src/` and fails when a caller is not in the table. A new caller needs a row here, with the reason why it is safe.
+- **Only the callers in the table below use `trusted_copy`.** A unit test reads every use of the name `trusted_copy` in `src/` (a call, an attribute, an import under another name, a use outside a function) and fails when a user is not in the table. A new caller needs a row here, with the reason why it is safe.
 - **The rule covers the region import only.** The copies of the player and NPC paths stay checked (see the measurements).
 
 ## Trusted callers
@@ -29,7 +29,7 @@ The owner decided on 2026-12-05: a copy that cannot change a count of the model 
 
 The vertices, the vertex skins, the texture triangles and the other fields of `new_data` are not changed. A face that stays keeps its vertex indices, its colour or texture, its texture triangle index and its render type, so each test on a face holds for the result when it held for the source. An old-format model needs a texture triangle for each textured face that names none, and the result has at most as many such faces as the source.
 
-`set_aside_faces` was also the last construction on the player path, after `appearance.recolour`, `appearance.retexture` and the offset of a worn item changed lists in place. Those edits keep every length. Their values come from decoded definitions, and the offset can only break the distance between consecutive vertices. The exporter still checks, as for `_moved`.
+`set_aside_faces` has one caller, `model_to_object` in `blender/mesh.py`. The model import, the item import and the scenery pass it a model that a construction has checked. Animation playback does not: `_part` in `animation/poses.py` decodes each model of a part and then changes `face_colours` and `face_textures` in place, and a part with one model goes to `model_to_object` (`blender/animation.py`) with no construction after the edits. Before this change, `set_aside_faces` was the check after those edits. The edits are safe without it. Each new list is the old list with some values replaced, so every length stays, and a `None` stays `None`. `_pairs` in `animation/bundle.py` refuses a recolour or retexture value outside 0 to 65535. The player and NPC builds do not call `set_aside_faces`: their in-place edits end in `appearance.merge`, which checks.
 
 Unit tests cover each path of `set_aside_faces`: an old-format model with face skins, one without, and a new-format model. Each test runs `check` on the result.
 
@@ -66,7 +66,7 @@ The player and NPC paths also copy a model: `dressed_model` and `item_model` in 
 | Five NPCs | 2 calls, 5.3 ms | 882, 768 and 791 ms |
 | Six items | 0 calls (no item of the six has a resize) | 25.1, 31.2 and 31.5 ms |
 
-The saving is 0.4 to 5.3 ms for a scene. Two runs of the same code differ by more than that, so the whole build shows no gain. A region import gains 1 to 2 seconds. The saving for a player or an NPC does not pay for another trusted caller, so those copies stay checked.
+The saving is 0.4 to 5.3 ms for a scene. Two runs of the same code differ by more than that, so the whole build shows no gain. A region import gains 0.4 to 2.0 seconds. The saving for a player or an NPC does not pay for another trusted caller, so those copies stay checked.
 
 ## Rejected options
 
