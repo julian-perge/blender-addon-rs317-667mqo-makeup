@@ -250,7 +250,7 @@ Three choices in this tree differ from Scim.GG on purpose:
 | `docs/agents/testing.md` | `docs/agent-reference.md`, sections Tests and Reference data | The fixture recipes become a task guide |
 | `docs/agents/blender.md` | `docs/agent-reference.md`, section Blender | |
 | `docs/agents/workflow.md`, `issue-tracker.md` | The `## Process` section of `AGENTS.md` and four process guides | Done in the pull request of this report, see [The workflow file](#the-workflow-file) |
-| `CODING_STANDARDS.md` | Stays, and gains the source table | The review stage names it as the standard |
+| `CODING_STANDARDS.md` | Stays, and gains the source table | The review names it as the standard |
 | `docs/research/model-formats.md` | Stays as the facts file for models | Its source table moves to `CODING_STANDARDS.md` |
 | `docs/research/13-npc-rigs.md`, `160-npc-clips.md`, `67-shared-scenery-materials.md`, `82-gltf-export.md` | The same files without the issue number | The findings of `82-gltf-export.md` go into `docs/architecture/export.md`, and the 135 KB log stays as research |
 | `docs/scripted-use.md` | `docs/architecture/scripting.md` | |
@@ -314,7 +314,7 @@ A task guide replaces none of them. A guide says how to do one kind of step, and
 | Unattended run | `unattended-run` |
 | Reports and output decisions | `AGENTS.md`, section Process, and `track-issues` |
 
-Three things changed with the move, and each is a guess for the owner to confirm. The gate is a list that the session checks, and no program refuses a merge. The plan file `tasks/plan.md`, the whole-plan build on one branch and the paste line at the end of a stage are gone, because they served the stages. The check for screenshots of an evidence path is gone with `agent-skills evidence`.
+Four things changed with the move, and each is a guess for the owner to confirm. The gate is a list that the session checks, and no program refuses a merge. The plan file `tasks/plan.md`, the whole-plan build on one branch and the paste line at the end of a stage are gone, because they served the stages. The check for screenshots of an evidence path is gone with `agent-skills evidence`, and so is the rule for the last line of an unattended run, which served a hook of one machine.
 
 ### Draft of `AGENTS.md`
 
@@ -333,9 +333,7 @@ Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a 
 
 - Use uv and Python 3.13.
 - Run `prek run --all-files` to verify a change to code. A change to docs only needs the link check. (new)
-- One issue, one branch, one pull request. Read Process below before planning, implementing, committing or reporting. [AGENTS.md]
-- Specs are files at `spec/<issue>-<slug>.md`. ADRs go in `docs/adr/`. [AGENTS.md]
-- Use placeholders in place of local paths and personal details.
+- One issue, one branch, one pull request. Read Process below before planning, implementing, committing or reporting. [AGENTS.md]- Use placeholders in place of local paths and personal details.
 - Build only when requested, with the commands in the Blender section of the reference.
 
 ## Layers
@@ -383,7 +381,7 @@ Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a 
 As in `AGENTS.md` today.
 ```
 
-That draft is about 3 KB, the size of today's file. It replaces the reading list with rules, which is the change that matters.
+That draft is about 3 KB without its Process section. Today's file is about 5 KB with it. It replaces the reading list with rules, which is the change that matters.
 
 ## What to keep that Scim.GG lacks
 

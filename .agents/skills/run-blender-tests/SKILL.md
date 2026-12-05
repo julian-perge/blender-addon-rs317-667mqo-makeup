@@ -1,6 +1,6 @@
 ---
 name: run-blender-tests
-description: Run the tests of tests/blender in headless Blender: one file during a change, the whole suite in the push hook, and the tests that need the snapshot 430 cache.
+description: Run the tests of tests/blender in headless Blender, with one file during a change, the whole suite in the push hook, and the tests that need the snapshot 430 cache.
 ---
 
 # Run Blender tests

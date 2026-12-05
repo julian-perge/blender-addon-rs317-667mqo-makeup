@@ -27,7 +27,7 @@ The body of a task has these parts: `Parent`, `Spec` (the path of the spec file)
 
 ## Split an issue into tasks
 
-- Publish each task as a sub-issue of the source issue: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards.
+- Publish each task as a sub-issue of the source issue: `gh issue create --repo julian-perge/blender-addon-rs317-667mqo-makeup --parent <parent> ...`, or `gh issue edit <parent> --repo julian-perge/blender-addon-rs317-667mqo-makeup --add-sub-issue <child>` afterwards.
 - Give every item of a spec's list to one task. A review of each task alone misses an item that two tasks share.
 - Record what blocks a task as a native dependency, which is the only record of blocking:
 
@@ -40,11 +40,19 @@ The body of a task has these parts: `Parent`, `Spec` (the path of the spec file)
 
 ## Pick and claim a task
 
-The next task of a source issue is its lowest open sub-issue that has the `ready-for-agent` label, no open blocker and no assignee. Claim it as the first write of the session: assign it to yourself and make the branch from the default branch.
+The next task of a source issue is its lowest open sub-issue that has the `ready-for-agent` label, no open blocker and no assignee.
+
+```bash
+gh issue list --repo julian-perge/blender-addon-rs317-667mqo-makeup --state open --json number,title,labels
+gh issue view <n> --repo julian-perge/blender-addon-rs317-667mqo-makeup --json subIssues,blockedBy,assignees,labels
+```
+
+Claim it as the first write of the session: assign it to yourself and make the branch from the default branch.
 
 ```bash
 gh issue edit <n> --repo julian-perge/blender-addon-rs317-667mqo-makeup --add-assignee @me
-git switch -c <type>/<n>-<slug> origin/main
+git fetch origin
+git switch -c <type>/<n>-<slug> --no-track origin/main
 ```
 
 ## Decisions
