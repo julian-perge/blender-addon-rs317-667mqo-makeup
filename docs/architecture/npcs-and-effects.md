@@ -1,6 +1,6 @@
 # NPCs and effects
 
-This file is the subsystem doc of npcs-and-effects in the [architecture index](README.md): NPCs, their rigs and clips, chatheads and spot effects. The scripted calls `create_npc`, `create_spot_effect`, `create_player_chathead`, `create_npc_chathead` and `chat_clip` are in [Scripted use](../scripted-use.md).
+This file is the subsystem doc of npcs-and-effects in the [architecture index](README.md): NPCs, their rigs and clips, chatheads and spot effects. The scripted calls `create_npc`, `create_spot_effect`, `create_player_chathead`, `create_npc_chathead` and `chat_clip` are in [Scripted use](scripting.md).
 
 ## What it does now
 
@@ -35,7 +35,7 @@ The NPC rules name the 2018 Old School client of [Model format references](../re
 2. The NPC model joins the models of opcode 1 in order, or uses a single model as it is, then applies the recolours and then the retextures (`npc_model`; `NPCComposition.java` lines 395 to 419, `ip.v` offsets 202 to 292, 333 to 404 and 592 to 646).
 3. The NPC light is `(ambient + 64, contrast * 5 + 850, -30, -50, -30)`, with ambient and contrast as signed bytes (`npc_lighting`; `NPCComposition.java` line 421, `ip.v` offsets 418 to 442, `ip.r` offsets 896 to 906). Make Rig has no definition and lights with ambient and contrast 0, `(64, 850, -30, -50, -30)`, which the owner chose in issue 95 (`MADE_RIG_LIGHTING`).
 4. The client scales the posed model by `widthScale / 128` in x and z and `heightScale / 128` in height. The code puts this scale on the rig object, so the clip poses the vertices first (`npc_scale`, `build`; `NPCComposition.java` lines 436 to 437, `ip.v` offsets 712 to 738, [13-npc-rigs.md](../research/13-npc-rigs.md), "How the client builds an NPC model").
-5. A rig on frame map 0 gets the 15 joints of the player table. On any other frame map a rotate transform is a joint named `joint_<transform>` when it moves a label of the model and an earlier pivot transform has a label of the model. Of the transforms that move the same labels, only the earliest is a joint (`frame_map_joint_specs`; [ADR 0025](../adr/0025-an-npc-is-created-and-baked-only.md)).
+5. A rig on frame map 0 gets the 15 joints of the player table. On any other frame map a rotate transform is a joint named `joint_<transform>` when it moves a label of the model and the nearest earlier pivot transform has a label of the model. Of the transforms that move the same labels, only the earliest is a joint (`frame_map_joint_specs`; [ADR 0025](../adr/0025-an-npc-is-created-and-baked-only.md)).
 6. The chathead of a player takes, for each slot in order, the chathead models of its kit or the first and second head models of its item, each joined and recoloured and retextured. The parts are joined, then the five colour choices recolour them as for the body. Nothing is moved by the item offset (`player_head_model`; chatheads.md, "`hu.s` builds the player head", "`it.s` builds the kit head" and "`iz.o` builds the item head").
 7. The chathead of an NPC joins its chathead models and applies the recolours and retextures of the NPC, with no scale (`npc_head_model`; chatheads.md, "`ip.e` builds the NPC head").
 8. A chathead is lit with the widget light `(64, 768, -50, -10, -50)`, whatever the ambient and contrast of the NPC (`WIDGET_LIGHTING`; chatheads.md, "`hy.u` is `Widget.getModel`").
