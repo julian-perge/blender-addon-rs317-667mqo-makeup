@@ -94,6 +94,8 @@ def merge_normals(first: SeamModel, second: SeamModel, offset: Vertex, hide_face
         or south - offset_z > other_north
     ):
         return
+    # ModelData.method2660 (ModelData.java lines 1741 to 1788) pairs each vertex of the first model that has a magnitude
+    # with every vertex of the second model that has one and stands at its position minus the offset.
     positions = second.positions()
     normals, other_normals = first.normals, second.normals
     merged, other_merged = first.merged, second.merged
@@ -110,6 +112,7 @@ def merge_normals(first: SeamModel, second: SeamModel, offset: Vertex, hide_face
         total = merged.get(index)
         if total is None:
             total = merged[index] = list(normal)
+        # ModelData.java lines 1764 to 1781 read the vertex normals and write the merged normals (field1514).
         for other_index in matches:
             other_normal = other_normals[other_index]
             other_total = other_merged.get(other_index)
@@ -121,6 +124,7 @@ def merge_normals(first: SeamModel, second: SeamModel, offset: Vertex, hide_face
             other_paired.append(other_index)
         pairs += len(matches)
         paired.append(index)
+    # ModelData.java lines 1791 to 1813 give a face the render type 2 when its three vertices are in pairs of this call.
     if pairs >= 3 and hide_faces:
         _hide_paired_faces(first, set(paired))
         _hide_paired_faces(second, set(other_paired))
@@ -137,11 +141,14 @@ def merge_scene(scene: SeamScene, height: Callable[[int, int], int]) -> None:
 
     def mean(x: int, z: int) -> int:
         if (x, z) not in means:
+            # Region.java line 935 divides the sum of the four corner heights by 4 with the division of Java.
             total = height(x + 1, z) + height(x + 1, z + 1) + height(x, z) + height(x, z + 1)
             means[x, z] = _divide(total, 4)
         return means[x, z]
 
     def merge_neighbours(model: SeamModel, x: int, z: int, width: int, length: int) -> None:
+        # Region.method3061 (Region.java lines 924 to 957) reads the tiles that the walk has not handled yet, with the
+        # offset from the middle of the footprint of the model to the middle of the wall tile or of the other footprint.
         for tile_x in range(x, x + width + 1):
             for tile_z in range(z - 1, z + length + 1):
                 if not (tile_x >= x + width or tile_z >= z + length or (tile_z < z and tile_x != x)):
@@ -167,11 +174,15 @@ def merge_scene(scene: SeamScene, height: Callable[[int, int], int]) -> None:
                     merge_normals(model, other.model, offset, True)
 
     def merge_ground_decorations(model: SeamModel, x: int, z: int) -> None:
+        # Region.method2978 (Region.java lines 878 to 913) reads the ground decorations to the east, the north, the
+        # north-east and the south-east.
         for step_x, step_z in ((1, 0), (0, 1), (1, 1), (1, -1)):
             other = scene.ground_decorations.get((x + step_x, z + step_z))
             if other is not None and not other.lit:
                 merge_normals(model, other, (128 * step_x, 0, 128 * step_z), True)
 
+    # Region.applyLighting (Region.java lines 832 to 868) walks x and then z, and handles the wall, the objects and the
+    # ground decoration of a tile in this order.
     for x, z in sorted(scene.walls.keys() | scene.objects.keys() | scene.ground_decorations.keys()):
         wall = scene.walls.get((x, z))
         if wall is not None and wall.first is not None and not wall.first.lit:
@@ -238,11 +249,15 @@ def seam_scene(
             continue
         tile = (placement.x, placement.y)
         parts: list[SeamModel] = []
+        # ObjectComposition.getModel (ObjectComposition.java lines 586 to 590) keeps only a non-flat-shading loc that is no
+        # DynamicObject as a ModelData, which Region.applyLighting merges and lights.
         if placed_loc.shown_id is not None and not is_dynamic(raw) and locs[placed_loc.shown_id].non_flat_shading:
             shown = locs[placed_loc.shown_id]
             for part_index, part in enumerate(placed_loc.parts):
                 parts.append(seam_model(placed_loc, part, raw, shown))
                 models[index, part_index] = parts[-1]
+        # Region.addBoundary (Region.java lines 420 to 441) and groundObjectSpawned (lines 362 to 377) write the one slot of
+        # the tile, and addEntityMarker (lines 566 to 590) adds the object to each tile of its footprint.
         if slot is Slot.WALL:
             if parts:
                 scene.walls[tile] = SceneWall(parts[0], parts[1] if len(parts) > 1 else None)
@@ -255,6 +270,8 @@ def seam_scene(
                 scene.ground_decorations.pop(tile, None)
         elif parts:
             width, length = 1, 1
+            # PacketBuffer.addObject (PacketBuffer.java lines 169 to 177, 236, 393 and 482) gives only the types 10 and 11
+            # their footprint, swapped at rotations 1 and 3.
             if placement.loc_type in (10, 11):
                 width, length = (raw.length, raw.width) if placement.rotation in (1, 3) else (raw.width, raw.length)
             scene_object = SceneObject(parts[0], placement.x, placement.y, width, length)

@@ -15,7 +15,7 @@ The first three points and the last are decisions of the triage comment. The fac
 
 ## Rejected options
 
-- **One mesh for each non-flat-shading placement.** Simple, but region 48_50 has many such placements that no merge touches, and each would lose its shared mesh.
+- **One mesh for each non-flat-shading placement.** Simple, but placements with equal seams, such as the pieces in the middle of a straight wall, would each get a mesh. With the seam in the key, region 48_50 has 348 parts with a seam and makes 67 more shared meshes than before.
 - **The neighbours of a placement in the mesh key.** Two placements with equal seams from different neighbours would not share, for no gain.
 - **The merge without the face hiding.** The import would draw faces that the client hides.
 - **Taking a copy of the model for the merged light.** [ADR 0040](0040-a-trusted-copy-of-a-model-skips-the-per-element-checks.md) allows no new caller of the trusted copy, and a checked copy costs time. The normals go beside the model.

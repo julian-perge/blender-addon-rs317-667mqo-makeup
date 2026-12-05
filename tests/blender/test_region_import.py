@@ -51,10 +51,11 @@ from rsps_toolkit.formats.region import (
     load_terrain,
 )
 from rsps_toolkit.formats.region_colours import HIDDEN, tile_colours
+from rsps_toolkit.formats.region_contour import own_vertices
 from rsps_toolkit.formats.region_light import loc_shadows
 from rsps_toolkit.formats.region_loc_light import loc_light
 from rsps_toolkit.formats.region_placement import place_scenery
-from rsps_toolkit.formats.region_seam_merge import Seam
+from rsps_toolkit.formats.region_seam_merge import Seam, scenery_seams
 from rsps_toolkit.formats.region_shapes import Corner, TilePoint, tile_triangles
 from rsps_toolkit.formats.sprite import decode_sprites
 from rsps_toolkit.formats.texture import SIZE, decode_texture, texture_pixels
@@ -1123,11 +1124,25 @@ def test_objects_of_locs_that_are_not_contoured_share_a_mesh_exactly_when_every_
     store = Js5Store(SNAPSHOT_430)
     terrain = load_terrain(store, 48, 50)
     placements = [p for p in load_landscape(store, 48, 50).placements if p.level == 0]
-    placed = place_scenery(placements, read_locs(store, {p.loc for p in placements}), terrain_height(terrain))
+    locs = read_locs(store, {p.loc for p in placements})
+    placed = place_scenery(placements, locs, terrain_height(terrain))
     parts = {
         f"Loc {p.placement.loc} at {p.placement.x}_{p.placement.y}" + (" part 2" if index else ""): part
         for p in placed
         for index, part in enumerate(p.parts)
+    }
+    # ADR 0041: the seam of a part is an input of the light too. `test_region_seam_merge.py` checks its values.
+    models, render_types = region_import._loc_models(store, placed, locs)
+    by_ids = {key[0]: model for key, model in models.items()}
+    seams = scenery_seams(
+        placed, locs, lambda loc_model: by_ids[loc_model.model_ids], render_types, terrain_height(terrain)
+    )
+    seam_of_name = {
+        f"Loc {p.placement.loc} at {p.placement.x}_{p.placement.y}" + (" part 2" if index else ""): seams.get(
+            (placed_index, index)
+        )
+        for placed_index, p in enumerate(placed)
+        for index in range(len(p.parts))
     }
     objects, _ = reference_scenery()
     names = Counter(name for name, _, _ in objects)
@@ -1144,6 +1159,7 @@ def test_objects_of_locs_that_are_not_contoured_share_a_mesh_exactly_when_every_
             part.model.mirrored,
             diagonal,
             *(shown[field] for field in LIGHT_FIELDS),
+            seam_of_name[name],
         )
         mesh = mesh_of(scenery_object(name))
         assert mesh_by_key.setdefault(light_key, mesh) is mesh, name
@@ -1636,6 +1652,70 @@ def test_the_import_passes_the_seams_of_its_placements_to_the_scenery(fixture_ca
 
     assert seen["placed"] == []
     assert seen["seams"] is merged
+
+
+def expected_lit_of(model: Model, shading: Shading, reverse: bool) -> list[list[tuple[float, ...]]]:
+    rows: list[list[tuple[float, ...]]] = []
+    for face, corners in enumerate(model.faces):
+        if len(set(corners)) < 3:
+            continue
+        third = shading.corner_c[face]
+        if third == -2:
+            rows.append([(0.0, 0.0, 0.0, 0.0)] * 3)
+            continue
+        first = shading.corner_a[face]
+        shades = (first,) * 3 if third == -1 else (first, shading.corner_b[face], third)
+        show = shown_shade if shading.light_values[face] else shown_colour
+        rows.append([(*show(shade), 1.0) for shade in (shades[::-1] if reverse else shades)])
+    return rows
+
+
+@needs_snapshot_430
+def test_each_non_flat_shading_part_of_48_50_holds_the_light_of_its_seam(snapshot_430):
+    # ADR 0041: the import runs the seam normal merge on the level 0 placements and lights each part with its seam.
+    # `test_region_seam_merge.py` checks the seams and `test_region_loc_light.py` the light against client lines. A
+    # part that no merge touched has no seam, so it holds the light of its own normals, as before. A name that two
+    # objects have is left out, because Blender numbers the second.
+    import_region()
+
+    store = Js5Store(SNAPSHOT_430)
+    height = terrain_height(load_terrain(store, 48, 50))
+    placements = [p for p in load_landscape(store, 48, 50).placements if p.level == 0]
+    locs = read_locs(store, {p.loc for p in placements})
+    placed = place_scenery(placements, locs, height)
+    models, render_types = region_import._loc_models(store, placed, locs)
+    by_ids = {key[0]: model for key, model in models.items()}
+    seams = scenery_seams(placed, locs, lambda loc_model: by_ids[loc_model.model_ids], render_types, height)
+    names = Counter(
+        f"Loc {p.placement.loc} at {p.placement.x}_{p.placement.y}" + (" part 2" if index else "")
+        for p in placed
+        for index in range(len(p.parts))
+    )
+    touched = untouched = changed = 0
+    for placed_index, placed_loc in enumerate(placed):
+        if placed_loc.shown_id is None or not locs[placed_loc.shown_id].non_flat_shading:
+            continue
+        placement = placed_loc.placement
+        for index, part in enumerate(placed_loc.parts):
+            name = f"Loc {placement.loc} at {placement.x}_{placement.y}" + (" part 2" if index else "")
+            if names[name] != 1:
+                continue
+            model = models[region_scenery.model_key(part, locs[placed_loc.shown_id])]
+            types = render_types[part.model.model_ids]
+            seam = seams.get((placed_index, index))
+            alone = loc_light(placement, part, locs, model, height, types)
+            shading = alone
+            if seam is not None:
+                shading = loc_light(placement, part, locs, model, height, types, dict(seam.normals), seam.hidden_faces)
+                touched += 1
+                changed += shading != alone
+            else:
+                untouched += 1
+            shared = own_vertices(placement, part, locs, model.vertices, height) is None
+            expected = expected_lit_of(model, shading, part.model.mirrored and shared)
+            lit = lit_corners(scenery_object(name))
+            assert flat_list(lit) == pytest.approx(flat_list(expected), abs=1e-6), name
+    assert touched and untouched and changed
 
 
 def test_a_joined_model_is_lit_with_the_render_types_that_the_scenery_is_given():

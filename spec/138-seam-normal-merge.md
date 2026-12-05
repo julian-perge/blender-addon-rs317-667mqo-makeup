@@ -35,7 +35,7 @@ The 2018 lines are in `<RuneLite May 2018 tree>/runescape-client/src/main/java/`
 | 12. The tests of `method2660` against the box of the second model come before the comparison of the vertices. A vertex that fails one equals no vertex of the second model, so the tests change no result. | `ModelData.java` 1747 to 1753, `method2637` 1491 to 1530 | `ModelData.java` 1670 to 1676, `method2415` 1428 to 1468 |
 | 13. Face hiding. When one call of `method2660` found 3 or more pairs and its flag is true, each face of either model whose three vertices are all in a pair of this call gets the render type 2. The vertex normals stay, because they were computed before. | `ModelData.java` 1791 to 1813 | `ModelData.java` 1715 to 1739 |
 | 14. `light` reads the merged normal of a vertex where it exists, and the vertex normal elsewhere. It draws no face of render type 2. An alpha of 254 or 255 still replaces the render type. | `ModelData.java` 1614 to 1620, 1635 to 1636, 1640 to 1692 and 1671 to 1672 | `ModelData.java` 1536 to 1542, 1559 to 1613, 1592 and 1626 |
-| 15. The light direction of `applyLighting` is `-50, -10, -50`. | `class24.java` 316 | `PendingSpawn.java` 429 |
+| 15. The light direction of `applyLighting` is `-50, -10, -50`. The call comes before the client moves the levels of a bridge tile down (`setBridge`), so a level 1 placement of a bridge tile is on the level above when the merge runs. | `class24.java` 316 and 318 to 324 | `PendingSpawn.java` 429 |
 
 **Revision 149 against 2018.** Each method of the table has the same statements in the same order in both clients. Only the placeholder names differ. So no rule of this spec differs between the two. Where a later reading finds a difference, revision 149 wins, because it is the revision of snapshot 430.
 
@@ -52,7 +52,6 @@ The 2018 lines are in `<RuneLite May 2018 tree>/runescape-client/src/main/java/`
 - **The level above** (rule 9). The import has no level 1.
 - **Neighbour regions.** A loc at the edge of the region does not merge with a loc of the next region.
 - **The client limit of 5 objects on a tile.** `Region.addEntityMarker` (lines 540 to 551) adds no object to a tile that holds 5. The merge leaves this test out, as `loc_shadows` does.
-- **Bridge tiles.** The client puts the level 1 placements of a bridge tile on level 0. The import does not, so they take no part.
 - **A RuneLite reference file.** No second reader does the merge.
 - **A change of the terrain, the loc shadows, model import or the player.**
 
@@ -74,7 +73,12 @@ The tests are in `tests/unit/test_region_seam_merge.py`, `tests/unit/test_lighti
 
 ## Counts
 
-The pull request of this issue gives the counts of region 48_50: the placements and vertices whose light the merge changes, and the level 0 vertices that the merge with the level above would change.
+Region 48_50 of snapshot 430, counted on 2026-12-05 with the code of this issue.
+
+- 412 parts of the 1,874 level 0 placements take part in the merge. The merge gives 348 of them a seam: 3,286 changed vertices and 1,248 hidden faces.
+- Against the import before this issue, the `rs_lit` of 343 objects changes, at 9,520 face corners.
+- The import makes 411 shared meshes, 67 more than before. The own meshes stay at 1,154.
+- The merge with the level above (rule 9), which the import leaves out, would change 477 level 0 vertices of 173 parts. 106 of these vertices have no level 0 seam. Region 48_50 has 389 level 1 placements, and 310 of their parts take part.
 
 ## Guesses
 
@@ -85,3 +89,4 @@ Each line is a choice of this stage that the owner has not confirmed.
 3. **The 5 object limit is left out**, as `loc_shadows` leaves it out.
 4. **The scene has no edge.** The client tests each tile against its 104 by 104 scene. The merge tests no edge, because a region is not a scene and no placement stands outside the region.
 5. **The seam is in the mesh key as its values**: the merged normal of each changed vertex and the hidden faces. Two placements with equal seams share a mesh, also when different neighbours made the seams.
+6. **The Scim.GG code is not read.** [The Scim.GG comparison](../docs/research/scimgg-comparison.md) names it as a second reading. This stage read only the two clients.

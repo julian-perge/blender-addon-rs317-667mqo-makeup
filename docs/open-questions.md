@@ -70,7 +70,7 @@ Settles: The pixels of the same texture decoded from the cache (`formats.texture
 
 Unknown: Whether the revision 149 client applies the rules of the 2018 Old School client (revision 170) for the model that a loc placement shows, its transform, its contour, its loc shadow and its loc light.
 
-Meanwhile: The region import follows the 2018 client, as the specs of issues 35 and 105 list the rules, and the rules have no second reader. The marks are in `src/rsps_toolkit/formats/region_loc.py`, `src/rsps_toolkit/formats/region_placement.py`, `src/rsps_toolkit/formats/region_contour.py`, `src/rsps_toolkit/formats/region_light.py` and `src/rsps_toolkit/formats/region_loc_light.py`.
+Meanwhile: The region import follows the 2018 client, as the specs of issues 35 and 105 list the rules, and the rules have no second reader. The marks are in `src/rsps_toolkit/formats/region_loc.py`, `src/rsps_toolkit/formats/region_placement.py`, `src/rsps_toolkit/formats/region_contour.py`, `src/rsps_toolkit/formats/region_light.py` and `src/rsps_toolkit/formats/region_loc_light.py`. The seam normal merge of `src/rsps_toolkit/formats/region_seam_merge.py` is not part of this question: [spec 138](../spec/138-seam-normal-merge.md) read its rules in the named source of revision 149 too, and the two clients agree. `javap` has not confirmed the named source for these methods.
 
 Settles: The same methods in gamepack 149: the classes `ObjectComposition`, `ModelData`, `Model` and `Region`, and the method `PacketBuffer.addObject`. Find each with `uv run scripts/lookup-client.py <name>`, and confirm it with `javap`.
 

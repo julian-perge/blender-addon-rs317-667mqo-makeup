@@ -163,7 +163,7 @@ A fixed thing in the game world, such as a tree, a wall or a door. A loc definit
 _Avoid_: object (reserve for Blender), game object
 
 **Placement**:
-One loc put on one tile, with a loc type and a rotation. A placement becomes one Blender object. Placements share one mesh when every input of their loc light is the same: the models, recolours, retextures, rotation, mirror, scale, diagonal turn, ambient, contrast and `nonFlatShading` (ADR 0027). A contoured loc on uneven ground has a mesh of its own.
+One loc put on one tile, with a loc type and a rotation. A placement becomes one Blender object. Placements share one mesh when every input of their loc light is the same: the models, recolours, retextures, rotation, mirror, scale, diagonal turn, ambient, contrast and `nonFlatShading` (ADR 0027), and the seam that the seam normal merge gave them (ADR 0041). A contoured loc on uneven ground has a mesh of its own.
 _Avoid_: spawn, instance
 
 **Loc type**:
@@ -185,6 +185,14 @@ _Avoid_: ambient occlusion, shade
 **Loc light**:
 The light that the client gives the face corners of a loc model, from the loc's ambient and contrast and the direction `-50, -10, -50` (`ObjectComposition.java` line 585). The region import bakes it into `rs_lit` (ADR 0027).
 _Avoid_: scenery shading, loc lighting
+
+**Non-flat-shading loc**:
+A loc with `nonFlatShading` (opcode 22). The client does not light its model in `getModel`. It keeps the model until `Region.applyLighting`, which does the seam normal merge and then lights it (`ObjectComposition.java` lines 586 to 590, `Region.java` lines 831 to 872). An animated loc and a loc with impostors is lit at once, whatever its `nonFlatShading` is. RuneLite names the field `mergeNormals`, and other sources name it sharelight.
+_Avoid_: sharelight loc, smooth loc, merge-normals loc
+
+**Seam normal merge**:
+The step of the client that adds the vertex normals of touching non-flat-shading locs to the vertices that they share, before it lights them, so that the locs show one shade across the seam. It also hides a face whose three vertices are all shared, when the two models share 3 or more vertices (`ModelData.method2660`, `ModelData.java` lines 1733 to 1815). The region import does it on level 0 inside one region ([ADR 0041](docs/adr/0041-the-region-import-merges-the-normals-of-touching-non-flat-shading-locs.md)). The seam of a part is what the merge changed for it: the merged normal of each changed vertex and the hidden faces.
+_Avoid_: sharelight merge, normal smoothing, normal welding
 
 **Scene light**:
 Light that a Blender renderer bakes into a corner colour attribute of the meshes of one scene, such as the fire light of a night scene. The add-on does not make it. The glTF export draws it when the user names its attribute in place of `rs_lit` (ADR 0028).
