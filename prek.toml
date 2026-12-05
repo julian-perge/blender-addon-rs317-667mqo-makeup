@@ -63,7 +63,7 @@ hooks = [
         files = '''(?x)^(
             src/
             | tests/(blender/|fixtures/|conftest\.py$|js5_builder\.py$|runelite_json\.py$)
-            | scripts/(test-blender\.sh|animation-showcase\.py|round-trip-cache\.py)$
+            | scripts/(test-blender\.sh|animation-showcase\.py|round-trip-cache\.py|pinned_cache\.py)$
             | pyproject\.toml$
             | uv\.lock$
         )''',

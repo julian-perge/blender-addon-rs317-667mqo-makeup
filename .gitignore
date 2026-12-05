@@ -11,6 +11,9 @@ keys-*.json
 .claude/settings.local.json
 .codex/
 
+# scripts/fetch-cache.py puts the cache of OpenRS2 snapshot 430 here.
+/.openrs2/
+
 # Plans are scratch. The GitHub issues hold the tasks.
 tasks/*
 !tasks/old/

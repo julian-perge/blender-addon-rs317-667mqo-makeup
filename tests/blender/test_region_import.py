@@ -1,6 +1,5 @@
 import gzip
 import json
-import os
 import re
 import time
 from collections import Counter
@@ -13,6 +12,7 @@ import bpy
 import pytest
 from js5_builder import REGION_FIXTURES, build_region_cache
 from mathutils import Vector
+from pinned_cache import find_cache
 from runelite_json import load_locs, load_overlays, load_underlays
 
 import rsps_toolkit.blender as addon
@@ -573,11 +573,8 @@ def test_a_tile_outside_the_region_has_no_tile_to_position_point(terrain, x, y):
         region_terrain.tile_position(terrain, x, y)
 
 
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-HAS_SNAPSHOT_430 = "RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()
-needs_snapshot_430 = pytest.mark.skipif(
-    not HAS_SNAPSHOT_430, reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder"
-)
+SNAPSHOT_430 = find_cache() or Path()
+needs_snapshot_430 = pytest.mark.needs_snapshot_430
 
 
 @pytest.fixture

@@ -1,17 +1,16 @@
 import json
-import os
 import shutil
 from pathlib import Path
 
 import pytest
 from js5_builder import REGION_FIXTURES, build_region_cache
+from pinned_cache import find_cache
 
 from rsps_toolkit.formats.js5 import Js5Store
 from rsps_toolkit.formats.region import Placement, decode_landscape, load_landscape, region_id
 
 KEY_FILE = REGION_FIXTURES / "keys/12338.txt"
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-HAS_SNAPSHOT_430 = "RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()
+SNAPSHOT_430 = find_cache() or Path()
 
 
 @pytest.fixture
@@ -127,7 +126,7 @@ def test_a_level_above_3_is_kept_as_the_client_reads_it():
     assert decode_landscape(data) == (Placement(loc=0, level=4, x=0, y=0, loc_type=0, rotation=0),)
 
 
-@pytest.mark.skipif(not HAS_SNAPSHOT_430, reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder")
+@pytest.mark.needs_snapshot_430
 @pytest.mark.parametrize("x, y", [(x, y) for x in (47, 48, 49) for y in (49, 50, 51) if (x, y) != (48, 50)])
 def test_the_landscapes_of_the_8_neighbours_of_48_50_decrypt_and_decode(x, y):
     # The committed landscape of 48_50 cannot show whether XTEA covers the 4 bytes of expanded length, because its
