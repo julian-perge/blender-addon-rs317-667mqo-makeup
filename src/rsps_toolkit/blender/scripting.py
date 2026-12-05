@@ -2,8 +2,8 @@
 
 Every input is an argument. No function here reads the add-on preferences or a scene property of the panel, and none
 registers a class, so a script uses them with the add-on not enabled. `folder` is the cache folder, and `brightness`
-is the client brightness that colours are shown at, such as 0.6 or 0.8. docs/scripted-use.md has an example of each
-call.
+is the client brightness that colours are shown at, such as 0.6 or 0.8. docs/architecture/scripting.md has an example
+of each call.
 """
 
 import functools
