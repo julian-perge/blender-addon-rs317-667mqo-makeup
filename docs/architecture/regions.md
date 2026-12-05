@@ -14,7 +14,7 @@ The terrain is one mesh of the level 0 tiles of the region. Each face corner hol
 
 The scenery has one object for each model that a level 0 placement shows. `model_to_object` makes the meshes, and the meshes of one import share materials. Placements share a mesh when every input of the loc light is the same. The object then holds the location, the rotation and the scale. A contoured loc on uneven ground has a mesh of its own, and so has a diagonal wall decoration whose x and z scales differ. The import bakes the loc light into the corner colour attribute `rs_lit`, and the scenery materials emit it.
 
-A saved region is a .blend with the region collection and the key of its import. With `saved_folder`, `import_regions` appends `region-<x>_<y>.blend` when its key fits. Otherwise it imports the region and writes the file.
+A saved region is a .blend with the region collection and the key of its import. With `saved_folder`, `import_regions` appends `region-<x>_<y>.blend` when its key fits. Otherwise it imports the region and writes the file. `import_regions` loads the terrain of a region once: when it imports the region, or when the region origin or `tile_point` first needs a height. An appended saved region loads no terrain until then.
 
 ## Where the code is
 
