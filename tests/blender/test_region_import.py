@@ -1641,9 +1641,9 @@ def test_the_import_passes_the_seams_of_its_placements_to_the_scenery(fixture_ca
 
     scenery_objects = region_import.scenery_objects
 
-    def recorded_objects(*args, **kwargs):
-        seen["seams"] = kwargs["seams"]
-        return scenery_objects(*args, **kwargs)
+    def recorded_objects(*args):
+        seen["seams"] = args[-1]
+        return scenery_objects(*args)
 
     monkeypatch.setattr(region_import, "scenery_seams", recorded_seams)
     monkeypatch.setattr(region_import, "scenery_objects", recorded_objects)
@@ -1951,12 +1951,13 @@ def mesh_name(loc_id: int, model_type: int) -> str:
 
 @needs_snapshot_430
 def test_contoured_placements_on_flat_ground_share_one_mesh(snapshot_430):
-    # Loc 1631 is contoured (locs.json, contouredGround 0). Its walls of type 0 at (11, 56) and (11, 57) stand where every
+    # Loc 1631 is contoured (locs.json, contouredGround 0). Its walls of type 0 at (11, 57) and (11, 58) stand where every
     # corner that the client tests has the same height, so the client returns the model unchanged (`ModelData.java` line
-    # 1152, ADR 0023).
+    # 1152, ADR 0023). The loc is non-flat-shading (locs.json, mergeNormals). Each of the two walls has a wall of the same
+    # loc and rotation to its south and to its north, so their seams are equal (ADR 0041).
     import_region()
 
-    first, second = scenery_object("Loc 1631 at 11_56"), scenery_object("Loc 1631 at 11_57")
+    first, second = scenery_object("Loc 1631 at 11_57"), scenery_object("Loc 1631 at 11_58")
     assert mesh_of(first) is mesh_of(second)
     assert without_number(mesh_of(first).name) == mesh_name(1631, 0)
 

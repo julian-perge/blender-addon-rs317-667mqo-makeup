@@ -189,7 +189,7 @@ def import_region(
         scenery = bpy.data.collections.new(f"Scenery {x}_{y}")
         region.children.link(scenery)
         counts = scenery_objects(
-            scenery, placed, locs, models, render_types, images, height, brightness, decoration_clearance, seams=seams
+            scenery, placed, locs, models, render_types, images, height, brightness, decoration_clearance, seams
         )
         terrain_obj = terrain_object(f"Terrain {x}_{y}", terrain, underlays, overlays, images, brightness, shadows)
         region.objects.link(terrain_obj)
