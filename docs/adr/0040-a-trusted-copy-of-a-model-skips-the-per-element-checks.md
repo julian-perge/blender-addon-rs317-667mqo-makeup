@@ -9,7 +9,7 @@ The owner decided on 2026-12-05: a copy that cannot change a count of the model 
 - **`formats.model.trusted_copy(model, **changes)` is the one function that copies a model without `check`.** No other code skips the check.
 - **A trusted copy still checks the counts.** `check_counts` holds the tests of `check` that need no loop over the elements: the encoding and the profile, the maximum counts, the length of each per-face list, the length of `vertex_skins`, and the lengths of the lists of `new_data`. `check` runs `check_counts` first, and `trusted_copy` runs only `check_counts`. So a trusted caller that breaks a count is refused, at the cost of about 15 `len` calls.
 - **A trusted copy skips the tests that loop over the elements:** the vertex indices of each face, the one-of-colour-or-texture rule, the 16-bit and 8-bit ranges, the texture records, the distance between consecutive vertices, and the texture triangle that each textured face of an old-format model needs.
-- **Only the callers in the table below use `trusted_copy`.** A unit test reads every use of the name `trusted_copy` in `src/` (a call, an attribute, an import under another name, a use outside a function) and fails when a user is not in the table. A new caller needs a row here, with the reason why it is safe.
+- **Only the callers in the table below use `trusted_copy`.** A unit test reads every use of the identifier `trusted_copy` in `src/` (a call, an attribute, an import under another name, a use outside a function) and fails when a user is not in the table. It does not find a use through a string, such as `getattr`. A new caller needs a row here, with the reason why it is safe.
 - **The rule covers the region import only.** The copies of the player and NPC paths stay checked (see the measurements).
 
 ## Trusted callers
@@ -29,7 +29,13 @@ The owner decided on 2026-12-05: a copy that cannot change a count of the model 
 
 The vertices, the vertex skins, the texture triangles and the other fields of `new_data` are not changed. A face that stays keeps its vertex indices, its colour or texture, its texture triangle index and its render type, so each test on a face holds for the result when it held for the source. An old-format model needs a texture triangle for each textured face that names none, and the result has at most as many such faces as the source.
 
-`set_aside_faces` has one caller, `model_to_object` in `blender/mesh.py`. The model import, the item import and the scenery pass it a model that a construction has checked. Animation playback does not: `_part` in `animation/poses.py` decodes each model of a part and then changes `face_colours` and `face_textures` in place, and a part with one model goes to `model_to_object` (`blender/animation.py`) with no construction after the edits. Before this change, `set_aside_faces` was the check after those edits. The edits are safe without it. Each new list is the old list with some values replaced, so every length stays, and a `None` stays `None`. `_pairs` in `animation/bundle.py` refuses a recolour or retexture value outside 0 to 65535. The player and NPC builds do not call `set_aside_faces`: their in-place edits end in `appearance.merge`, which checks.
+`set_aside_faces` has one caller, `model_to_object` in `blender/mesh.py`. The callers of `model_to_object` pass it these models:
+
+- **The model import and the item import** pass a decoded model, which a construction has checked.
+- **The scenery** passes a trusted copy of a checked model: the result of `recolour_model` for a shared mesh, and the result of `_moved` for an own mesh. The rows of those two callers in the table cover it.
+- **Animation playback** passes every model of every part (`blender/animation.py`). `_part` in `animation/poses.py` decodes each model and then changes `face_colours` and `face_textures` in place, and no construction follows. Before this change, `set_aside_faces` was the check after those edits. The edits are safe without it: each new list is the old list with some values replaced, so every length stays and a `None` stays `None`, and `_pairs` in `animation/bundle.py` refuses a recolour or retexture value outside 0 to 65535.
+
+The player and NPC builds do not reach `model_to_object`, so this change does not affect them.
 
 Unit tests cover each path of `set_aside_faces`: an old-format model with face skins, one without, and a new-format model. Each test runs `check` on the result.
 
