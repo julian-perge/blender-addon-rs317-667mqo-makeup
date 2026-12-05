@@ -7,10 +7,11 @@
 
     uv run scripts/check-region-import-time.py [--tree <checkout>] [--baseline <commit>] [--cache <path to cache>]
 
-The check unpacks src/ of the baseline commit into a temporary folder. For the baseline and for the checkout it starts
-one headless Blender, which imports each region with region_import.import_region into an empty file and keeps the best
-time of the runs. The check prints one row per region and exits 1 when a region is less than the required percentage
-faster than the baseline. It exits 2 when it cannot measure.
+The check unpacks src/ of the baseline commit into a temporary folder. It starts four headless Blenders, in the order
+baseline, checkout, checkout, baseline, so that a machine that slows down or speeds up during the run favours neither
+tree. Each Blender imports each region with region_import.import_region into an empty file, --runs times. The time of
+a region is the best of all its runs in both Blenders of its tree. The check prints one row per region and exits 1
+when a region is less than the required percentage faster than the baseline. It exits 2 when it cannot measure.
 
 The cache is the cache/ folder of OpenRS2 snapshot 430. --cache names it, and RSPS_SNAPSHOT_430_CACHE is the default.
 BLENDER names another Blender binary. Both trees are timed in the same run on the same machine, so the result does not
@@ -37,6 +38,7 @@ BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 RESULT_MARK = "REGION_IMPORT_MS "
 CACHE_VARIABLE = "RSPS_SNAPSHOT_430_CACHE"
 CANNOT_MEASURE = 2
+ORDER = ("baseline", "checkout", "checkout", "baseline")
 
 
 def percent_faster(baseline_ms: float, current_ms: float) -> float:
@@ -69,6 +71,10 @@ def report(
     return "\n".join(lines)
 
 
+def best_times(passes: list[dict[str, float]]) -> dict[str, float]:
+    return {region: min(times[region] for times in passes) for region in passes[0]}
+
+
 def time_in_blender(source: Path, cache: Path, runs: int, regions: list[str]) -> None:
     sys.path.insert(0, str(source))
     import bpy
@@ -95,7 +101,7 @@ def measure(blender: str, source: Path, cache: Path, runs: int, regions: list[st
     for line in done.stdout.splitlines():
         if line.startswith(RESULT_MARK):
             return json.loads(line.removeprefix(RESULT_MARK))
-    raise RuntimeError(f"Blender printed no times for {source}:\n{done.stdout[-2000:]}\n{done.stderr[-2000:]}")
+    raise RuntimeError(f"Blender printed no times.\n{done.stdout[-2000:]}\n{done.stderr[-2000:]}")
 
 
 def git(tree: Path, *arguments: str) -> bytes:
@@ -128,13 +134,23 @@ def main() -> int:
         print(f"cannot measure: no Blender at {blender}. Set BLENDER.")
         return CANNOT_MEASURE
 
-    with tempfile.TemporaryDirectory() as folder:
-        with tarfile.open(fileobj=BytesIO(git(arguments.tree, "archive", arguments.baseline, "src"))) as archive:
-            archive.extractall(folder, filter="data")
-        baseline = measure(blender, Path(folder) / "src", cache, arguments.runs, arguments.regions)
-        current = measure(blender, arguments.tree / "src", cache, arguments.runs, arguments.regions)
+    passes: dict[str, list[dict[str, float]]] = {"baseline": [], "checkout": []}
+    try:
+        with tempfile.TemporaryDirectory() as folder:
+            with tarfile.open(fileobj=BytesIO(git(arguments.tree, "archive", arguments.baseline, "src"))) as archive:
+                archive.extractall(folder, filter="data")
+            sources = {"baseline": Path(folder) / "src", "checkout": arguments.tree / "src"}
+            for name in ORDER:
+                passes[name].append(measure(blender, sources[name], cache, arguments.runs, arguments.regions))
+    except subprocess.CalledProcessError as error:
+        print(f"cannot measure: {' '.join(error.cmd)} failed. {error.stderr.decode().strip()}")
+        return CANNOT_MEASURE
+    except RuntimeError as error:
+        print(f"cannot measure: {error}")
+        return CANNOT_MEASURE
+    baseline, current = best_times(passes["baseline"]), best_times(passes["checkout"])
 
-    print(f"Region import in headless Blender, best of {arguments.runs} runs")
+    print(f"Region import in headless Blender, best of {arguments.runs} runs in each of 2 Blenders per tree")
     print(report(baseline, current, arguments.required_percent, arguments.baseline, tree_name(arguments.tree)))
     return 1 if slow_regions(baseline, current, arguments.required_percent) else 0
 

@@ -1,4 +1,5 @@
 import importlib.util
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -51,3 +52,27 @@ def test_the_check_exits_2_and_names_the_cause_without_a_cache(tmp_path: Path) -
 
     assert done.returncode == 2
     assert done.stdout.startswith("cannot measure: no snapshot 430 cache")
+
+
+def test_the_check_exits_2_and_names_the_cause_when_the_baseline_commit_is_unknown(tmp_path: Path) -> None:
+    (tmp_path / "main_file_cache.dat2").write_bytes(b"")
+    done = subprocess.run(
+        [sys.executable, str(SCRIPT), "--cache", str(tmp_path), "--baseline", "no-such-commit"],
+        capture_output=True,
+        text=True,
+        env=os.environ | {"BLENDER": sys.executable},
+    )
+
+    assert done.returncode == 2
+    assert done.stdout.startswith("cannot measure: git ")
+    assert "no-such-commit" in done.stdout
+
+
+def test_the_time_of_a_region_is_the_best_of_both_blenders_of_its_tree() -> None:
+    passes = [{"48_50": 1010.0, "50_53": 2000.0}, {"48_50": 1000.0, "50_53": 2100.0}]
+
+    assert check.best_times(passes) == {"48_50": 1000.0, "50_53": 2000.0}
+
+
+def test_the_trees_are_timed_in_an_order_that_favours_neither() -> None:
+    assert check.ORDER == ("baseline", "checkout", "checkout", "baseline")
