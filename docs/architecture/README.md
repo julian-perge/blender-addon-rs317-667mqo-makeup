@@ -152,7 +152,7 @@ A test reads this table: a row whose doc is a link must lead to a file with the 
 | --- | --- | --- |
 | cache | The js5 store, cache profiles, definition decoders and keys | `docs/architecture/cache.md`, not written yet |
 | models | The model formats, the model check, colour, light and materials | `docs/architecture/models.md`, not written yet |
-| regions | Terrain, scenery, the loc light and saved regions | `docs/architecture/regions.md`, not written yet |
+| regions | Terrain, scenery, the loc light and saved regions | [`docs/architecture/regions.md`](regions.md) |
 | players | Appearance, kits, items and wear positions | `docs/architecture/players.md`, not written yet |
 | npcs-and-effects | NPCs, chatheads and spot effects | `docs/architecture/npcs-and-effects.md`, not written yet |
 | animation | Frames, frame maps, clips and shape keys | `docs/architecture/animation.md`, not written yet |
