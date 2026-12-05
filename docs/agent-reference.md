@@ -85,7 +85,7 @@ Do not narrow the result of `nodes.new(...)` with `isinstance` before using its 
 ## Coordinates and units
 
 - Game y points down. The game point (x, y, z) is the Blender point (x, z, -y) (`blender/axes.py`).
-- `blender/axes.py` holds `GAME_TO_BLENDER` and `game_to_blender`. The player modules use it. `blender/mesh.py` (`model_to_object`), `blender/animation.py` and `blender/region_scenery.py` (`_moved`, the way back to game axes) write the same change of axes inline. A change of the axes changes all of them.
+- `blender/axes.py` holds `GAME_TO_BLENDER` and `game_to_blender`. The player modules use it. Other modules write the same change of axes inline, among them `blender/mesh.py` (`model_to_object`), `blender/animation.py`, `blender/region_terrain.py` and `blender/region_scenery.py` (`_moved`, the way back to game axes). Before you change the axes, search the Blender layer for each place that writes them.
 - One game unit is one Blender unit. A tile is 128 game units (`TILE_SIZE` in `blender/region_terrain.py` and `formats/travel.py`), and a region is 64 by 64 tiles (`REGION_SIZE` in `formats/region.py`).
 - The subsystem docs of [regions](architecture/regions.md) and [scripting](architecture/scripting.md) say where a region and a scripted scene put their origin.
 
@@ -109,7 +109,7 @@ Keep Blender layer names `RSPRI`, `RSTSKIN` and `VSKIN1:` to `VSKIN3:` stable. S
 
 ### Lights of the client
 
-The fixed lights are named constants: `PLAYER_LIGHTING` in `formats/lighting.py`, `WIDGET_LIGHTING` in `formats/chathead.py`, `MADE_RIG_LIGHTING` in `blender/npc_collection.py`, and the `LIGHT_DIRECTION` of `formats/item_model.py`, `formats/npc_definition.py` and `formats/spot_effect.py`. The loc light of `formats/region_loc_light.py` has no constant: it writes the direction (-50, -10, -50) as numbers in `loc_light`. The ambient and the contrast of an item, an NPC, a spot effect and a loc come from its definition.
+Most fixed lights are named constants: `PLAYER_LIGHTING` in `formats/lighting.py`, `WIDGET_LIGHTING` in `formats/chathead.py`, `MADE_RIG_LIGHTING` in `blender/npc_collection.py`, and the `LIGHT_DIRECTION` of `formats/item_model.py`, `formats/npc_definition.py` and `formats/spot_effect.py`. Older code writes some lights as numbers, among them the loc light in `loc_light` of `formats/region_loc_light.py`, with the direction (-50, -10, -50), and the terrain light in `corner_light` of `formats/region_colours.py`. The ambient and the contrast of an item, an NPC, a spot effect and a loc come from its definition.
 
 ## Evidence
 

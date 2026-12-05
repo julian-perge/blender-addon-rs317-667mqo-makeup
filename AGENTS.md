@@ -24,7 +24,7 @@ Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a 
 ## Coordinates and units
 
 - Game y points down. The game point (x, y, z) is the Blender point (x, z, -y). [`blender/axes.py`]
-- `blender/axes.py` is not the only place that changes axes: `blender/mesh.py`, `blender/animation.py` and `blender/region_scenery.py` do it inline. [[Coordinates and units](docs/agent-reference.md#coordinates-and-units)]
+- `blender/axes.py` is not the only place that changes axes. Other modules do it inline, among them `blender/mesh.py`, `blender/animation.py`, `blender/region_terrain.py` and `blender/region_scenery.py`. [[Coordinates and units](docs/agent-reference.md#coordinates-and-units)]
 - One game unit is one Blender unit. A tile is 128 game units, and a region is 64 by 64 tiles. [`GLOSSARY.md`, Tile and Region]
 
 ## Cache
@@ -37,7 +37,7 @@ Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a 
 
 ## Models, colour and light
 
-- A fixed light of the client is a named constant, such as `PLAYER_LIGHTING` and `WIDGET_LIGHTING`. One is not: `formats/region_loc_light.py` writes the loc light direction (-50, -10, -50) as numbers. New code uses a constant, never the numbers. [[Lights of the client](docs/agent-reference.md#lights-of-the-client)]
+- A fixed light of the client is a named constant, such as `PLAYER_LIGHTING` and `WIDGET_LIGHTING`. Older code writes some lights as numbers, among them the loc light of `formats/region_loc_light.py` and the terrain light of `formats/region_colours.py`. New code uses a constant, never the numbers. [[Lights of the client](docs/agent-reference.md#lights-of-the-client)]
 - Keep the layer names `RSPRI`, `RSTSKIN` and `VSKIN1:` to `VSKIN3:` stable. Saved files and the exporter read them. [[Saved-file compatibility](docs/agent-reference.md#saved-file-compatibility)]
 - Data that names vertices or faces by index needs tests for the user's edits. [[Coding standards](CODING_STANDARDS.md), "Stored data survives the user's edits"]
 - Only the callers that ADR 0040 lists copy a model without the model check. [[ADR 0040](docs/adr/0040-a-trusted-copy-of-a-model-skips-the-per-element-checks.md), `tests/unit/test_model_trusted_copy.py`]
