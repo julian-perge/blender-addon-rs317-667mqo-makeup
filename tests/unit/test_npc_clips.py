@@ -1,8 +1,8 @@
 import json
-import os
 from pathlib import Path
 
 import pytest
+from pinned_cache import find_cache
 
 from rsps_toolkit.animation.clip import CONFIG_INDEX, FRAME_INDEX, SEQUENCE_GROUP, frame_map_id
 from rsps_toolkit.animation.frames import decode_sequence
@@ -112,13 +112,10 @@ def test_the_buttons_follow_attack_melee_range_mage_flinch_death_then_other_keys
     assert table.clips(7)[0] == NpcClip("attack", 6, None)
 
 
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
+SNAPSHOT_430 = find_cache() or Path()
 
 
-@pytest.mark.skipif(
-    not ("RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()),
-    reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder",
-)
+@pytest.mark.needs_snapshot_430
 def test_every_npc_has_its_name_in_snapshot_430_and_every_frame_of_its_clips_is_on_its_stand_frame_map():
     # Rules 2 and 5 of the spec, and the fit rule of the NPC bake, which checks every frame (spec 13). The stored name
     # and the sequence ids come from the mod.

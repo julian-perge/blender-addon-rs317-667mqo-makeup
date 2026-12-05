@@ -1,9 +1,9 @@
-import os
 import zlib
 from pathlib import Path
 
 import pytest
 from js5_builder import build_cache, container, damage_group, rewrite_cache, table, write_store
+from pinned_cache import find_cache
 
 from rsps_toolkit.formats import cache_profile, decode
 from rsps_toolkit.formats.appearance import assemble_body, default_equipment
@@ -194,11 +194,8 @@ def test_a_changed_cache_is_parsed_again(cache):
     assert profile.kits[9101].model_ids == profile.kits[101].model_ids
 
 
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-HAS_SNAPSHOT_430 = "RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()
-needs_snapshot_430 = pytest.mark.skipif(
-    not HAS_SNAPSHOT_430, reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder"
-)
+SNAPSHOT_430 = find_cache() or Path()
+needs_snapshot_430 = pytest.mark.needs_snapshot_430
 
 
 @needs_snapshot_430
