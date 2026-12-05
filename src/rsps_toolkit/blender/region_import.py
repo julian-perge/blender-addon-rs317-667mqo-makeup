@@ -135,6 +135,7 @@ def import_region(
     y: int,
     brightness: float,
     decoration_clearance: float = 0.0,
+    terrain: Terrain | None = None,
 ) -> tuple[bpy.types.Collection, RegionReport]:
     """A new collection `Region <x>_<y>` in `parent`, with the object `Terrain <x>_<y>` and a child collection
     `Scenery <x>_<y>` of the level 0 placements (`region_scenery`), and the report of what it made. Everything is read
@@ -152,9 +153,13 @@ def import_region(
     which the owner chose on 2026-11-14 (issue 47, Decisions).
 
     `decoration_clearance` is the wall decoration clearance in game units (ADR 0034). The operator leaves it 0, and
-    the count of moved objects is in the scenery counts of the report."""
+    the count of moved objects is in the scenery counts of the report.
+
+    `terrain` is the terrain of region (x, y) from `load_terrain`, for a caller that holds it already. With None, the
+    import loads it."""
     store = Js5Store(folder)
-    terrain = load_terrain(store, x, y)
+    if terrain is None:
+        terrain = load_terrain(store, x, y)
     if (x, y) in terrain.missing:
         raise RefusalError(f"The cache has no terrain for region {x}_{y}")
     underlays, overlays = read_underlays(store), read_overlays(store)

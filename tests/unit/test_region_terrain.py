@@ -1,9 +1,11 @@
 import gzip
+from collections import Counter
 from dataclasses import replace
 
 import pytest
 from js5_builder import REGION_FIXTURES, REGION_TERRAINS, build_region_cache
 
+from rsps_toolkit.formats import region as region_module
 from rsps_toolkit.formats.js5 import Js5Store, unpack
 from rsps_toolkit.formats.region import (
     AREA_SIZE,
@@ -15,6 +17,7 @@ from rsps_toolkit.formats.region import (
     bridge_tiles,
     decode_terrain,
     ground_height,
+    has_terrain,
     load_terrain,
 )
 
@@ -256,3 +259,48 @@ def test_a_level_1_flag_other_than_2_or_outside_the_region_makes_no_bridge_tile(
     terrain = Terrain(48, 50, tuple(tuple(tuple(column) for column in level) for level in columns), ())
 
     assert bridge_tiles(terrain) == ()
+
+
+@pytest.fixture
+def computed_noise(monkeypatch) -> Counter[tuple[int, int]]:
+    computed: Counter[tuple[int, int]] = Counter()
+    real_noise = region_module.noise
+
+    def counted(x: int, y: int) -> int:
+        computed[x, y] += 1
+        return real_noise(x, y)
+
+    monkeypatch.setattr(region_module, "noise", counted)
+    return computed
+
+
+def test_one_terrain_load_computes_the_noise_of_each_point_once(tmp_path, computed_noise):
+    build_region_cache(tmp_path)
+
+    load_terrain(Js5Store(tmp_path), 48, 50)
+
+    assert len(computed_noise) > 1000
+    assert set(computed_noise.values()) == {1}
+
+
+def test_a_terrain_load_keeps_no_noise_for_the_next_load(tmp_path, computed_noise):
+    build_region_cache(tmp_path)
+    store = Js5Store(tmp_path)
+    first = load_terrain(store, 48, 50)
+    points = set(computed_noise)
+
+    second = load_terrain(store, 48, 50)
+
+    assert second == first
+    assert set(computed_noise) == points
+    assert set(computed_noise.values()) == {2}
+
+
+def test_a_region_has_terrain_when_the_cache_holds_its_terrain_group(tmp_path):
+    build_region_cache(tmp_path, tuple(name for name in REGION_TERRAINS if name != "m47_50"))
+    store = Js5Store(tmp_path)
+
+    assert has_terrain(store, 48, 50)
+    assert not has_terrain(store, 47, 50)
+    assert not has_terrain(store, 20, 20)
+    assert (47, 50) in load_terrain(store, 48, 50).missing

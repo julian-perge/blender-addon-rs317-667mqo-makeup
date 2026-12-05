@@ -191,16 +191,23 @@ def decode_landscape(data: bytes) -> tuple[Placement, ...]:
 def load_terrain(store: Js5Store, x: int, y: int) -> Terrain:
     """The terrain of region (x, y) and its 8 neighbours, read from the groups `m<x>_<y>` of index 5. A region whose group
     the cache lacks is handled as `assemble_terrain` says."""
-    groups: dict[tuple[int, int], bytes | None] = {}
-    for region_x in range(x - 1, x + 2):
-        for region_y in range(y - 1, y + 2):
-            try:
-                groups[(region_x, region_y)] = store.container(
-                    MAP_INDEX, store.group_named(MAP_INDEX, f"m{region_x}_{region_y}")
-                )
-            except NotInCacheError:
-                groups[(region_x, region_y)] = None
+    groups = {
+        (region_x, region_y): _terrain_group(store, region_x, region_y)
+        for region_x in range(x - 1, x + 2)
+        for region_y in range(y - 1, y + 2)
+    }
     return assemble_terrain(x, y, groups)
+
+
+def has_terrain(store: Js5Store, x: int, y: int) -> bool:
+    return _terrain_group(store, x, y) is not None
+
+
+def _terrain_group(store: Js5Store, x: int, y: int) -> bytes | None:
+    try:
+        return store.container(MAP_INDEX, store.group_named(MAP_INDEX, f"m{x}_{y}"))
+    except NotInCacheError:
+        return None
 
 
 def assemble_terrain(x: int, y: int, groups: Mapping[tuple[int, int], bytes | None]) -> Terrain:
@@ -222,12 +229,13 @@ def assemble_terrain(x: int, y: int, groups: Mapping[tuple[int, int], bytes | No
     regions = [(region_x, region_y) for region_x in range(x - 1, x + 2) for region_y in range(y - 1, y + 2)]
     columns = [[[EMPTY_TILE] * AREA_SIZE for _ in range(AREA_SIZE)] for _ in range(LEVELS)]
     missing = []
+    noise_table = NoiseTable()
     for region_x, region_y in regions:
         data = groups[(region_x, region_y)]
         if data is None:
             missing.append((region_x, region_y))
             continue
-        tiles = decode_terrain(data, region_x, region_y)
+        tiles = decode_terrain(data, region_x, region_y, noise_table)
         left, bottom = (region_x - x + 1) * REGION_SIZE, (region_y - y + 1) * REGION_SIZE
         for level in range(LEVELS):
             for tile_x in range(REGION_SIZE):
@@ -266,7 +274,7 @@ def copy_edge_heights(level_0: list[list[Tile]], left: int, bottom: int) -> None
             level_0[column][row] = replace(level_0[column][row], height=height)
 
 
-def decode_terrain(data: bytes, x: int, y: int) -> RegionTiles:
+def decode_terrain(data: bytes, x: int, y: int, noise_table: "NoiseTable | None" = None) -> RegionTiles:
     """The tiles of the decompressed terrain group of region (x, y), as `loadTerrain` reads them
     (`SoundTaskDataProvider.java` lines 57 to 115). The records go by level, then x, then y. Each record is a list of
     opcode bytes:
@@ -280,6 +288,7 @@ def decode_terrain(data: bytes, x: int, y: int) -> RegionTiles:
     - 50 to 81 set the settings to opcode - 49 (line 92), and 82 to 255 set the underlay to opcode - 81 (line 94).
     """
     pos = 0
+    terrain_noise = (noise_table or NoiseTable()).terrain_noise
 
     def byte() -> int:
         nonlocal pos
@@ -355,32 +364,46 @@ def bridge_tiles(terrain: Terrain) -> tuple[tuple[int, int], ...]:
     return tuple((x, y) for x in range(REGION_SIZE) for y in range(REGION_SIZE) if terrain.tile(1, x, y).settings & 2)
 
 
-def terrain_noise(x: int, y: int) -> int:
-    """The client's terrain noise at (x, y), from 10 to 60 (`class83.java` lines 107 to 117)."""
-    value = (
-        smooth_noise(x + 45365, y + 91923, 4)
-        - 128
-        + (smooth_noise(x + 10294, y + 37821, 2) - 128 >> 1)
-        + (smooth_noise(x, y, 1) - 128 >> 2)
-    )
-    return min(max(int(0.3 * value) + 35, 10), 60)
+class NoiseTable:
+    def __init__(self) -> None:
+        self._noise: dict[tuple[int, int], int] = {}
+        self._soft_noise: dict[tuple[int, int], int] = {}
 
+    def terrain_noise(self, x: int, y: int) -> int:
+        """The client's terrain noise at (x, y), from 10 to 60 (`class83.java` lines 107 to 117)."""
+        value = (
+            self.smooth_noise(x + 45365, y + 91923, 4)
+            - 128
+            + (self.smooth_noise(x + 10294, y + 37821, 2) - 128 >> 1)
+            + (self.smooth_noise(x, y, 1) - 128 >> 2)
+        )
+        return min(max(int(0.3 * value) + 35, 10), 60)
 
-def smooth_noise(x: int, y: int, scale: int) -> int:
-    """`UnitPriceComparator.getSmoothNoise` (lines 45 to 57): the noise of the grid of `scale` tiles, blended between the 4
-    grid points around (x, y). Its x and y are always positive here, so the division matches Java's."""
-    grid_x, step_x = x // scale, x & scale - 1
-    grid_y, step_y = y // scale, y & scale - 1
-    south = blend(soft_noise(grid_x, grid_y), soft_noise(grid_x + 1, grid_y), step_x, scale)
-    north = blend(soft_noise(grid_x, grid_y + 1), soft_noise(grid_x + 1, grid_y + 1), step_x, scale)
-    return blend(south, north, step_y, scale)
+    def smooth_noise(self, x: int, y: int, scale: int) -> int:
+        """`UnitPriceComparator.getSmoothNoise` (lines 45 to 57): the noise of the grid of `scale` tiles, blended between
+        the 4 grid points around (x, y). Its x and y are always positive here, so the division matches Java's."""
+        grid_x, step_x = x // scale, x & scale - 1
+        grid_y, step_y = y // scale, y & scale - 1
+        soft_noise = self.soft_noise
+        south = blend(soft_noise(grid_x, grid_y), soft_noise(grid_x + 1, grid_y), step_x, scale)
+        north = blend(soft_noise(grid_x, grid_y + 1), soft_noise(grid_x + 1, grid_y + 1), step_x, scale)
+        return blend(south, north, step_y, scale)
 
+    def soft_noise(self, x: int, y: int) -> int:
+        """`JagexGame.getSmoothNoise2D` (lines 71 to 76): the noise at (x, y) mixed with its 8 neighbours."""
+        value = self._soft_noise.get((x, y))
+        if value is None:
+            point = self.noise
+            corners = point(x - 1, y - 1) + point(x + 1, y - 1) + point(x - 1, y + 1) + point(x + 1, y + 1)
+            sides = point(x - 1, y) + point(x + 1, y) + point(x, y - 1) + point(x, y + 1)
+            value = self._soft_noise[x, y] = corners // 16 + sides // 8 + point(x, y) // 4
+        return value
 
-def soft_noise(x: int, y: int) -> int:
-    """`JagexGame.getSmoothNoise2D` (lines 71 to 76): the noise at (x, y) mixed with its 8 neighbours."""
-    corners = noise(x - 1, y - 1) + noise(x + 1, y - 1) + noise(x - 1, y + 1) + noise(x + 1, y + 1)
-    sides = noise(x - 1, y) + noise(x + 1, y) + noise(x, y - 1) + noise(x, y + 1)
-    return corners // 16 + sides // 8 + noise(x, y) // 4
+    def noise(self, x: int, y: int) -> int:
+        value = self._noise.get((x, y))
+        if value is None:
+            value = self._noise[x, y] = noise(x, y)
+        return value
 
 
 def noise(x: int, y: int) -> int:
