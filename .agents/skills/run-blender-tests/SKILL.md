@@ -27,10 +27,20 @@ With no arguments, the script starts one Blender per CPU core (`BLENDER_TEST_JOB
 
 ## Tests that need the cache
 
-Tests in `test_npc.py`, `test_region_import.py`, `test_scripting.py`, `test_appearance_clip.py` and `test_region_files.py` read snapshot 430. They skip when `RSPS_SNAPSHOT_430_CACHE` does not name the `cache/` folder of that snapshot. A run without the variable is therefore not a full run: say so in the report of the change.
+Tests in `test_npc.py`, `test_region_import.py`, `test_scripting.py`, `test_appearance_clip.py` and `test_region_files.py` read snapshot 430. Each carries the marker `needs_snapshot_430`, which [tests/conftest.py](../../../tests/conftest.py) defines for the unit tests and the Blender tests.
+
+`find_cache` in [pinned_cache.py](../../../scripts/pinned_cache.py) finds the cache. `RSPS_SNAPSHOT_430_CACHE` wins when it is set, and names the `cache/` folder of the snapshot. Without the variable, the cache is the copy that the fetch script puts in `.openrs2/430/` of the main checkout, which every worktree shares:
 
 ```bash
-RSPS_SNAPSHOT_430_CACHE=<path to cache> scripts/test-blender.sh tests/blender/test_region_import.py
+uv run scripts/fetch-cache.py          # downloads 40 MB from the OpenRS2 Archive and checks it against the pin
+uv run scripts/fetch-cache.py --check  # no network: lists what is missing and exits 1
+```
+
+The first line of a pytest run names the cache that it found. Without a cache, a marked test skips and prints the fetch command. A run with skips is not a full run. Set `RSPS_REQUIRE_CACHE=1` to make such a skip fail the run, before you report a change as checked:
+
+```bash
+RSPS_REQUIRE_CACHE=1 scripts/test-blender.sh tests/blender/test_region_import.py
+RSPS_REQUIRE_CACHE=1 uv run pytest
 ```
 
 ## A run that hangs

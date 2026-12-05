@@ -3,7 +3,6 @@
 import dataclasses
 import json
 import math
-import os
 import re
 import types
 from pathlib import Path
@@ -12,6 +11,7 @@ import bmesh
 import bpy
 import pytest
 from mathutils import Matrix, Vector
+from pinned_cache import find_cache
 
 from rsps_toolkit.animation.clip import CacheClip, pose_vertices, read_sequence
 from rsps_toolkit.animation.frames import decode_frame_map, decode_sequence, frame_schedule
@@ -34,12 +34,9 @@ from rsps_toolkit.formats.colour import face_colour_to_rgb
 from rsps_toolkit.formats.js5 import Js5Store
 from rsps_toolkit.formats.npc_definition import npc_model, read_npc
 
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
+SNAPSHOT_430 = find_cache() or Path()
 pytestmark = [
-    pytest.mark.skipif(
-        not ("RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()),
-        reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder",
-    ),
+    pytest.mark.needs_snapshot_430,
     pytest.mark.usefixtures("registered"),
 ]
 FIXTURES = Path(__file__).parent.parent / "fixtures"

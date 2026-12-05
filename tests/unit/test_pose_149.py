@@ -1,10 +1,10 @@
 import hashlib
 import json
-import os
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from pinned_cache import find_cache
 from runelite_json import load_items, load_kits
 
 from rsps_toolkit.animation.bundle import Frame, FrameMap
@@ -26,8 +26,7 @@ CLIPS = Path(__file__).parents[1] / "fixtures/animation149"
 # Player sequences 819 (walk), 808 (stand) and 824 (run), each exported by animation149/export_clip.py and recorded
 # for both bodies, and sequence 1499 (a loop offset of 4 frames), recorded for the male body only.
 CLIP_NAMES = ("walk", "idle", "run")
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-HAS_SNAPSHOT_430 = "RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()
+SNAPSHOT_430 = find_cache() or Path()
 BODIES = ("male", "female")
 CASES = [(clip, body) for clip in CLIP_NAMES for body in BODIES] + [("loop", "male")]
 # Three sequences picked with random.Random(149).sample from the 217 player clips that have a face alpha transform, and
@@ -138,7 +137,7 @@ def test_posing_from_the_clip_folder_equals_the_clients_frames(clip, kind):
         assert axes(p.vertices) == (expected["e"], expected["l"], expected["s"])
 
 
-@pytest.mark.skipif(not HAS_SNAPSHOT_430, reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder")
+@pytest.mark.needs_snapshot_430
 @pytest.mark.parametrize(("clip", "kind"), CASES)
 def test_posing_from_the_cache_equals_the_clients_frames(clip, kind):
     posed = posed_body(body(clip, kind), CacheClip(Js5Store(SNAPSHOT_430), manifest(clip)["sequence"]))

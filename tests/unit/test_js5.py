@@ -1,6 +1,5 @@
 import hashlib
 import json
-import os
 import struct
 from pathlib import Path
 
@@ -20,6 +19,7 @@ from js5_builder import (
     table,
     write_store,
 )
+from pinned_cache import find_cache
 
 from rsps_toolkit.formats.js5 import (
     DamagedGroupError,
@@ -33,8 +33,7 @@ from rsps_toolkit.formats.js5 import (
 )
 from rsps_toolkit.formats.region import read_keys
 
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-HAS_SNAPSHOT_430 = "RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()
+SNAPSHOT_430 = find_cache() or Path()
 WALK = Path(__file__).parents[1] / "fixtures/animation149/walk"
 APPEARANCE = Path(__file__).parents[1] / "fixtures/appearance"
 
@@ -124,7 +123,7 @@ def test_a_built_cache_holds_a_config_group_of_one_file(tmp_path):
     assert Js5Store(tmp_path).files(CONFIG_INDEX, ITEM_GROUP) == {35: item}
 
 
-@pytest.mark.skipif(not HAS_SNAPSHOT_430, reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder")
+@pytest.mark.needs_snapshot_430
 def test_the_snapshot_430_walk_frames_map_and_sequence_match_the_fixture_hashes():
     js5 = Js5Store(SNAPSHOT_430)
     manifest = json.loads((WALK / "manifest.json").read_text())
@@ -192,7 +191,7 @@ def test_a_damaged_group_is_named_with_both_crc32_values(tmp_path):
         Js5Store(tmp_path).check(CONFIG_INDEX, KIT_GROUP)
 
 
-@pytest.mark.skipif(not HAS_SNAPSHOT_430, reason="needs RSPS_SNAPSHOT_430_CACHE")
+@pytest.mark.needs_snapshot_430
 def test_every_snapshot_430_config_group_matches_its_crc32():
     store = Js5Store(SNAPSHOT_430)
     for group in store.groups(CONFIG_INDEX):

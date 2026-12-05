@@ -13,7 +13,8 @@ tree. Each Blender imports each region with region_import.import_region into an 
 a region is the best of all its runs in both Blenders of its tree. The check prints one row per region and exits 1
 when a region is less than the required percentage faster than the baseline. It exits 2 when it cannot measure.
 
-The cache is the cache/ folder of OpenRS2 snapshot 430. --cache names it, and RSPS_SNAPSHOT_430_CACHE is the default.
+The cache is the cache/ folder of OpenRS2 snapshot 430. --cache names it. Without --cache the check uses the cache
+that scripts/pinned_cache.py finds: the folder that RSPS_SNAPSHOT_430_CACHE names, or the copy of scripts/fetch-cache.py.
 BLENDER names another Blender binary. Both trees are timed in the same run on the same machine, so the result does not
 depend on a stored time.
 """
@@ -36,7 +37,6 @@ REQUIRED_PERCENT = 15.0
 RUNS = 3
 BLENDER = "/Applications/Blender.app/Contents/MacOS/Blender"
 RESULT_MARK = "REGION_IMPORT_MS "
-CACHE_VARIABLE = "RSPS_SNAPSHOT_430_CACHE"
 CANNOT_MEASURE = 2
 ORDER = ("baseline", "checkout", "checkout", "baseline")
 
@@ -119,15 +119,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tree", type=Path, default=REPO, help="the checkout to time (default: this checkout)")
     parser.add_argument("--baseline", default=BASELINE, help=f"the commit to compare with (default: {BASELINE})")
-    parser.add_argument("--cache", type=Path, help=f"the cache/ folder of snapshot 430 (default: {CACHE_VARIABLE})")
+    parser.add_argument("--cache", type=Path, help="the cache/ folder of snapshot 430 (default: the cache found)")
     parser.add_argument("--regions", nargs="+", default=list(REGIONS), help="regions as <x>_<y>")
     parser.add_argument("--runs", type=int, default=RUNS, help=f"imports per region (default: {RUNS})")
     parser.add_argument("--required-percent", type=float, default=REQUIRED_PERCENT)
     arguments = parser.parse_args()
 
-    cache = arguments.cache or Path(os.environ.get(CACHE_VARIABLE, ""))
-    if not (cache / "main_file_cache.dat2").is_file():
-        print(f"cannot measure: no snapshot 430 cache. Pass --cache or set {CACHE_VARIABLE}.")
+    from pinned_cache import DAT2, find_cache, no_cache_message
+
+    if arguments.cache is not None and not (arguments.cache / DAT2).is_file():
+        print("cannot measure: no snapshot 430 cache in the folder that --cache names")
+        return CANNOT_MEASURE
+    cache = arguments.cache or find_cache()
+    if cache is None:
+        print(f"cannot measure: {no_cache_message()}")
         return CANNOT_MEASURE
     blender = os.environ.get("BLENDER", BLENDER)
     if not Path(blender).is_file():

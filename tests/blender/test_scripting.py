@@ -1,7 +1,6 @@
 """Scripted use (spec 170): every function takes its inputs as arguments, with the add-on not enabled."""
 
 import math
-import os
 import struct
 from pathlib import Path
 
@@ -11,6 +10,7 @@ import pytest
 from bpy_extras.object_utils import world_to_camera_view
 from js5_builder import build_region_cache, item_definition, region_textures, rewrite_cache
 from mathutils import Vector
+from pinned_cache import find_cache
 
 from rsps_toolkit.animation.clip import CacheClip, pose_vertices, read_sequence
 from rsps_toolkit.blender import (
@@ -204,14 +204,11 @@ def test_a_textured_corner_holds_its_light_value_over_128_as_a_grey(cache):
         assert colours[4 * (start + corner) : 4 * (start + corner) + 4] == pytest.approx([grey, grey, grey, 1.0])
 
 
-@pytest.mark.skipif(
-    not (os.environ.get("RSPS_SNAPSHOT_430_CACHE") and Path(os.environ["RSPS_SNAPSHOT_430_CACHE"]).is_dir()),
-    reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder",
-)
+@pytest.mark.needs_snapshot_430
 def test_vial_of_water_shows_its_glass_faces_and_its_faces_of_alpha_254_cover_nothing():
     # Model 2789 of Vial of water 227 has two faces of alpha 254 and faces of alpha 128 and 32 (RuneLite's model export
     # of snapshot 430, docs/research/textured-light.md, section 4).
-    snapshot = Path(os.environ["RSPS_SNAPSHOT_430_CACHE"])
+    snapshot = SNAPSHOT_430
     mesh = mesh_of(scripting.import_item(snapshot, 227, brightness=BRIGHTNESS))
 
     slots = [0] * len(mesh.polygons)
@@ -225,14 +222,11 @@ def test_vial_of_water_shows_its_glass_faces_and_its_faces_of_alpha_254_cover_no
     assert covers == [0.0]
 
 
-@pytest.mark.skipif(
-    not (os.environ.get("RSPS_SNAPSHOT_430_CACHE") and Path(os.environ["RSPS_SNAPSHOT_430_CACHE"]).is_dir()),
-    reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder",
-)
+@pytest.mark.needs_snapshot_430
 def test_a_male_player_who_wears_the_fire_cape_shows_its_24_faces_of_texture_40():
     # Issue 103: the male worn model 9638 of the Fire cape 6570 has texture 40 on 24 of its 63 faces (RuneLite's model
     # export of snapshot 430, docs/research/textured-light.md, section 4).
-    snapshot = Path(os.environ["RSPS_SNAPSHOT_430_CACHE"])
+    snapshot = SNAPSHOT_430
     player = scripting.create_player(snapshot, Look(items=(6570,)), brightness=BRIGHTNESS)
 
     mesh = mesh_of(player.parts[0])
@@ -376,11 +370,8 @@ def test_a_label_bone_is_not_a_joint(cache):
         scripting.attach_to_joint(item, player.rig, label)
 
 
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-needs_snapshot_430 = pytest.mark.skipif(
-    "RSPS_SNAPSHOT_430_CACHE" not in os.environ or not SNAPSHOT_430.is_dir(),
-    reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder",
-)
+SNAPSHOT_430 = find_cache() or Path()
+needs_snapshot_430 = pytest.mark.needs_snapshot_430
 # Sequence 819 is the walk of the fixture tests/fixtures/animation149/walk, which has 49 Blender frames
 # (tests/blender/test_appearance_clip.py).
 WALK, WALK_FRAMES = 819, 49
@@ -750,14 +741,11 @@ def test_a_save_that_fails_keeps_the_imported_region_and_warns(region_cache, tmp
     assert regions.collections[0].name == "Region 48_50"
 
 
-SNAPSHOT = pytest.mark.skipif(
-    not (os.environ.get("RSPS_SNAPSHOT_430_CACHE") and Path(os.environ["RSPS_SNAPSHOT_430_CACHE"]).is_dir()),
-    reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder",
-)
+SNAPSHOT = pytest.mark.needs_snapshot_430
 
 
 def snapshot() -> Path:
-    return Path(os.environ["RSPS_SNAPSHOT_430_CACHE"])
+    return SNAPSHOT_430
 
 
 def hidden_on(obj: bpy.types.Object, frame: int) -> tuple[bool, bool]:
