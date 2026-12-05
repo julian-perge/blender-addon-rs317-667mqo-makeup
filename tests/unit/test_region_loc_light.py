@@ -240,3 +240,24 @@ def test_a_loc_is_lit_with_the_render_types_that_it_is_given():
     shading = loc_light(placement, part, locs, model(VERTICES), level, render_types=[2])
     assert shading == light(model(VERTICES), LOC_LIGHTING, [2])
     assert (shading.corner_a, shading.corner_b, shading.corner_c) == ([0], [0], [-2])
+
+
+def test_a_non_flat_shading_loc_with_merged_normals_is_lit_from_them():
+    # ModelData.java lines 1640 to 1692 read the merged normal (field1514) of a vertex where a merge wrote one.
+    merged = {1: (0, -484, -114, 2)}
+    shading = light_one_merged(loc(non_flat_shading=True), merged, ())
+    assert shading == light(model(VERTICES), LOC_LIGHTING, merged_normals=merged)
+    assert shading != light_one(loc(non_flat_shading=True))
+
+
+def test_a_face_that_a_merge_hid_is_not_drawn():
+    # ModelData.java lines 1791 to 1813 give the face the render type 2, and lines 1635 and 1636 do not draw it.
+    shading = light_one_merged(loc(non_flat_shading=True), {}, {0})
+    assert (shading.corner_a, shading.corner_b, shading.corner_c) == ([0], [0], [-2])
+
+
+def light_one_merged(definition: LocDefinition, merged, hidden) -> Shading:
+    locs = {1: definition}
+    placement = Placement(loc=1, level=0, x=5, y=7, loc_type=10, rotation=0)
+    (part,) = place_scenery([placement], locs, level)[0].parts
+    return loc_light(placement, part, locs, model(VERTICES), level, merged_normals=merged, hidden_faces=hidden)

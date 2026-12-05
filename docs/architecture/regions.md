@@ -28,6 +28,7 @@ A saved region is a .blend with the region collection and the key of its import.
 | `formats/region_placement.py` | Gives each placement its parts and the transform of each part. |
 | `formats/region_contour.py` | Gives the vertices of a part that needs a mesh of its own, and the contour heights. |
 | `formats/region_loc_light.py` | Gives the loc light of one part, and refuses a wall decoration that the client never draws. |
+| `formats/region_seam_merge.py` | Does the seam normal merge of the level 0 placements, and gives the seam of each part that it touched. |
 | `blender/region_import.py` | Holds `import_region`, the report and the operator. |
 | `blender/region_terrain.py` | Builds the terrain mesh and its materials, and gives the Blender point of a tile. |
 | `blender/region_scenery.py` | Builds the scenery objects, meshes and materials, writes `rs_lit`, and applies the wall decoration clearance. |
