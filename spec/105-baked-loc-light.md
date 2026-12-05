@@ -131,7 +131,7 @@ The done check is by eye: the owner looks at the viewport and at the page of the
 
 ## Out of scope (deferred)
 
-- The sharelight normal merge between touching locs and the terrain. A follow-up issue.
+- The sharelight normal merge between touching locs and the terrain. A follow-up issue. [Spec 138](138-seam-normal-merge.md) builds the merge between touching locs.
 - Lights that change over time.
 - The glTF export operator. Issue 118.
 - Create Player's handling of textured items beyond the shared `light()` change. Issue 103.

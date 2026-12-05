@@ -51,9 +51,11 @@ from rsps_toolkit.formats.region import (
     load_terrain,
 )
 from rsps_toolkit.formats.region_colours import HIDDEN, tile_colours
+from rsps_toolkit.formats.region_contour import own_vertices
 from rsps_toolkit.formats.region_light import loc_shadows
 from rsps_toolkit.formats.region_loc_light import loc_light
 from rsps_toolkit.formats.region_placement import place_scenery
+from rsps_toolkit.formats.region_seam_merge import Seam, scenery_seams
 from rsps_toolkit.formats.region_shapes import Corner, TilePoint, tile_triangles
 from rsps_toolkit.formats.sprite import decode_sprites
 from rsps_toolkit.formats.texture import SIZE, decode_texture, texture_pixels
@@ -1122,11 +1124,25 @@ def test_objects_of_locs_that_are_not_contoured_share_a_mesh_exactly_when_every_
     store = Js5Store(SNAPSHOT_430)
     terrain = load_terrain(store, 48, 50)
     placements = [p for p in load_landscape(store, 48, 50).placements if p.level == 0]
-    placed = place_scenery(placements, read_locs(store, {p.loc for p in placements}), terrain_height(terrain))
+    locs = read_locs(store, {p.loc for p in placements})
+    placed = place_scenery(placements, locs, terrain_height(terrain))
     parts = {
         f"Loc {p.placement.loc} at {p.placement.x}_{p.placement.y}" + (" part 2" if index else ""): part
         for p in placed
         for index, part in enumerate(p.parts)
+    }
+    # ADR 0041: the seam of a part is an input of the light too. `test_region_seam_merge.py` checks its values.
+    models, render_types = region_import._loc_models(store, placed, locs)
+    by_ids = {key[0]: model for key, model in models.items()}
+    seams = scenery_seams(
+        placed, locs, lambda loc_model: by_ids[loc_model.model_ids], render_types, terrain_height(terrain)
+    )
+    seam_of_name = {
+        f"Loc {p.placement.loc} at {p.placement.x}_{p.placement.y}" + (" part 2" if index else ""): seams.get(
+            (placed_index, index)
+        )
+        for placed_index, p in enumerate(placed)
+        for index in range(len(p.parts))
     }
     objects, _ = reference_scenery()
     names = Counter(name for name, _, _ in objects)
@@ -1143,6 +1159,7 @@ def test_objects_of_locs_that_are_not_contoured_share_a_mesh_exactly_when_every_
             part.model.mirrored,
             diagonal,
             *(shown[field] for field in LIGHT_FIELDS),
+            seam_of_name[name],
         )
         mesh = mesh_of(scenery_object(name))
         assert mesh_by_key.setdefault(light_key, mesh) is mesh, name
@@ -1203,7 +1220,10 @@ def hand_loc(**changes: Any) -> LocDefinition:
 
 
 def hand_scenery(
-    locs: dict[int, LocDefinition], placements: list[Placement], height=lambda x, y: -40
+    locs: dict[int, LocDefinition],
+    placements: list[Placement],
+    height=lambda x, y: -40,
+    seams: dict[tuple[int, int], Seam] | None = None,
 ) -> tuple[bpy.types.Collection, region_scenery.SceneryCounts]:
     """The scenery of the placements, where every loc shows `HAND_MODEL`."""
     placed = place_scenery(placements, locs, height)
@@ -1218,7 +1238,9 @@ def hand_scenery(
     }
     render_types: dict[tuple[int, ...], list[int]] = {model_ids: [0, 1, 0, 0, 0] for model_ids in models}
     collection = bpy.data.collections.new("Scenery")
-    counts = region_scenery.scenery_objects(collection, placed, locs, keys, render_types, {}, height, BRIGHTNESS)
+    counts = region_scenery.scenery_objects(
+        collection, placed, locs, keys, render_types, {}, height, BRIGHTNESS, seams=seams
+    )
     return collection, counts
 
 
@@ -1559,6 +1581,143 @@ def test_an_own_mesh_of_a_mirrored_loc_holds_the_light_in_its_swapped_corner_ord
     assert flat_list(lit_corners(obj)) == pytest.approx(flat_list(expected_lit(shading)), abs=1e-6)
 
 
+def test_a_part_with_a_seam_holds_the_light_of_its_merged_normals():
+    # ADR 0041: the import lights a part with what the seam normal merge changed. ModelData.java lines 1640 to 1692
+    # read the merged normal of a vertex, which `loc_light` takes (`test_region_loc_light.py`).
+    locs = {1: hand_loc(non_flat_shading=True)}
+    placement = Placement(1, 0, 5, 5, 10, 0)
+    merged = (0, -484, -114, 2)
+
+    collection, _ = hand_scenery(locs, [placement], seams={(0, 0): Seam(((1, merged),), frozenset())})
+
+    (obj,) = collection.objects
+    (part,) = place_scenery([placement], locs, lambda x, y: -40)[0].parts
+    alone = loc_light(placement, part, locs, HAND_MODEL, lambda x, y: -40, [0, 1, 0, 0, 0])
+    shading = loc_light(placement, part, locs, HAND_MODEL, lambda x, y: -40, [0, 1, 0, 0, 0], {1: merged})
+    assert shading != alone
+    assert flat_list(lit_corners(obj)) == pytest.approx(flat_list(expected_lit(shading)), abs=1e-6)
+
+
+def test_a_face_that_the_seam_hides_has_the_alpha_0():
+    # ADR 0041: the merge hides the faces inside a seam (ModelData.java lines 1791 to 1813), and `rs_lit` holds a face
+    # that the client does not draw with the alpha 0 (issue 129).
+    locs = {1: hand_loc(non_flat_shading=True)}
+
+    collection, _ = hand_scenery(locs, [Placement(1, 0, 5, 5, 10, 0)], seams={(0, 0): Seam((), frozenset({0}))})
+
+    (obj,) = collection.objects
+    assert lit_corners(obj)[0] == [(0.0, 0.0, 0.0, 0.0)] * 3
+    assert lit_corners(obj)[1][0][3] == 1.0
+
+
+def test_two_placements_share_a_mesh_only_when_their_seams_are_equal():
+    # ADR 0041: the mesh key gains the seam. A part that no merge touched has no seam and shares as before.
+    locs = {1: hand_loc(non_flat_shading=True)}
+    placements = [Placement(1, 0, x, 5, 10, 0) for x in (5, 8, 11, 14, 17)]
+    seams = {
+        (0, 0): Seam(((1, (0, -484, -114, 2)),), frozenset()),
+        (1, 0): Seam(((1, (0, -484, -114, 2)),), frozenset()),
+        (2, 0): Seam(((1, (0, -484, -114, 2)),), frozenset({0})),
+    }
+
+    collection, counts = hand_scenery(locs, placements, seams=seams)
+
+    first, equal, other, untouched, also_untouched = (mesh_of(obj) for obj in collection.objects)
+    assert first is equal
+    assert len({first, other, untouched}) == 3
+    assert untouched is also_untouched
+    assert (counts.shared_meshes, counts.own_meshes) == (3, 0)
+
+
+def test_the_import_passes_the_seams_of_its_placements_to_the_scenery(fixture_cache, monkeypatch):
+    # ADR 0041: the import runs the seam normal merge before it writes `rs_lit`. The fixture region has no key file,
+    # so it has no placements.
+    merged = {(0, 0): Seam((), frozenset({0}))}
+    seen: dict[str, Any] = {}
+
+    def recorded_seams(placed, *_args):
+        seen["placed"] = placed
+        return merged
+
+    scenery_objects = region_import.scenery_objects
+
+    def recorded_objects(*args):
+        seen["seams"] = args[-1]
+        return scenery_objects(*args)
+
+    monkeypatch.setattr(region_import, "scenery_seams", recorded_seams)
+    monkeypatch.setattr(region_import, "scenery_objects", recorded_objects)
+
+    assert import_region() == {"FINISHED"}
+
+    assert seen["placed"] == []
+    assert seen["seams"] is merged
+
+
+def expected_lit_of(model: Model, shading: Shading, reverse: bool) -> list[list[tuple[float, ...]]]:
+    rows: list[list[tuple[float, ...]]] = []
+    for face, corners in enumerate(model.faces):
+        if len(set(corners)) < 3:
+            continue
+        third = shading.corner_c[face]
+        if third == -2:
+            rows.append([(0.0, 0.0, 0.0, 0.0)] * 3)
+            continue
+        first = shading.corner_a[face]
+        shades = (first,) * 3 if third == -1 else (first, shading.corner_b[face], third)
+        show = shown_shade if shading.light_values[face] else shown_colour
+        rows.append([(*show(shade), 1.0) for shade in (shades[::-1] if reverse else shades)])
+    return rows
+
+
+@needs_snapshot_430
+def test_each_non_flat_shading_part_of_48_50_holds_the_light_of_its_seam(snapshot_430):
+    # ADR 0041: the import runs the seam normal merge on the level 0 placements and lights each part with its seam.
+    # `test_region_seam_merge.py` checks the seams and `test_region_loc_light.py` the light against client lines. A
+    # part that no merge touched has no seam, so it holds the light of its own normals, as before. A name that two
+    # objects have is left out, because Blender numbers the second.
+    import_region()
+
+    store = Js5Store(SNAPSHOT_430)
+    height = terrain_height(load_terrain(store, 48, 50))
+    placements = [p for p in load_landscape(store, 48, 50).placements if p.level == 0]
+    locs = read_locs(store, {p.loc for p in placements})
+    placed = place_scenery(placements, locs, height)
+    models, render_types = region_import._loc_models(store, placed, locs)
+    by_ids = {key[0]: model for key, model in models.items()}
+    seams = scenery_seams(placed, locs, lambda loc_model: by_ids[loc_model.model_ids], render_types, height)
+    names = Counter(
+        f"Loc {p.placement.loc} at {p.placement.x}_{p.placement.y}" + (" part 2" if index else "")
+        for p in placed
+        for index in range(len(p.parts))
+    )
+    touched = untouched = changed = 0
+    for placed_index, placed_loc in enumerate(placed):
+        if placed_loc.shown_id is None or not locs[placed_loc.shown_id].non_flat_shading:
+            continue
+        placement = placed_loc.placement
+        for index, part in enumerate(placed_loc.parts):
+            name = f"Loc {placement.loc} at {placement.x}_{placement.y}" + (" part 2" if index else "")
+            if names[name] != 1:
+                continue
+            model = models[region_scenery.model_key(part, locs[placed_loc.shown_id])]
+            types = render_types[part.model.model_ids]
+            seam = seams.get((placed_index, index))
+            alone = loc_light(placement, part, locs, model, height, types)
+            shading = alone
+            if seam is not None:
+                shading = loc_light(placement, part, locs, model, height, types, dict(seam.normals), seam.hidden_faces)
+                touched += 1
+                changed += shading != alone
+            else:
+                untouched += 1
+            shared = own_vertices(placement, part, locs, model.vertices, height) is None
+            expected = expected_lit_of(model, shading, part.model.mirrored and shared)
+            lit = lit_corners(scenery_object(name))
+            assert flat_list(lit) == pytest.approx(flat_list(expected), abs=1e-6), name
+    assert touched and untouched and changed
+
+
 def test_a_joined_model_is_lit_with_the_render_types_that_the_scenery_is_given():
     # A loc of several models is joined by appearance.merge, which keeps no render types, so the import passes the
     # stored render types of the parts (lighting.joined_render_types). Render type 2 hides the first face (ModelData.java
@@ -1792,12 +1951,13 @@ def mesh_name(loc_id: int, model_type: int) -> str:
 
 @needs_snapshot_430
 def test_contoured_placements_on_flat_ground_share_one_mesh(snapshot_430):
-    # Loc 1631 is contoured (locs.json, contouredGround 0). Its walls of type 0 at (11, 56) and (11, 57) stand where every
+    # Loc 1631 is contoured (locs.json, contouredGround 0). Its walls of type 0 at (11, 57) and (11, 58) stand where every
     # corner that the client tests has the same height, so the client returns the model unchanged (`ModelData.java` line
-    # 1152, ADR 0023).
+    # 1152, ADR 0023). The loc is non-flat-shading (locs.json, mergeNormals). Each of the two walls has a wall of the same
+    # loc and rotation to its south and to its north, so their seams are equal (ADR 0041).
     import_region()
 
-    first, second = scenery_object("Loc 1631 at 11_56"), scenery_object("Loc 1631 at 11_57")
+    first, second = scenery_object("Loc 1631 at 11_57"), scenery_object("Loc 1631 at 11_58")
     assert mesh_of(first) is mesh_of(second)
     assert without_number(mesh_of(first).name) == mesh_name(1631, 0)
 

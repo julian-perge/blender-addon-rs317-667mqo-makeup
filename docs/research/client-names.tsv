@@ -2146,3 +2146,6 @@ field	ep	j	Z	textureOpaque	docs/research/textured-light.md
 method	ep	m	([IIIIIII)V	rasterGouraudLine	docs/research/textured-light.md
 method	ep	h	(II)I	shadeAverageTextureColour	docs/research/textured-light.md
 method	eh	r	(I)Z	isTextureOpaque	docs/research/textured-light.md
+method	dv	ai	(LModelData;LModelData;IIIZ)V	mergeNormals	spec/138-seam-normal-merge.md
+method	em	ax	(LModelData;IIIII)V	mergeNeighbourNormals	spec/138-seam-normal-merge.md
+method	em	aj	(LModelData;III)V	mergeGroundDecorationNormals	spec/138-seam-normal-merge.md

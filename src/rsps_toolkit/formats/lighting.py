@@ -10,10 +10,12 @@ cases (8 faces) and the hand-made models, and 32-bit overflow of the face normal
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 
-from .model import Model
+from .model import Face, Model, Vertex
+
+type Normal = tuple[int, int, int, int]
 
 # The ambient, contrast and light direction that the client passes when it lights a player body.
 PLAYER_LIGHTING = (64, 850, -30, -50, -30)
@@ -41,8 +43,8 @@ def _divide(numerator: int, denominator: int) -> int:
     return quotient if (numerator < 0) == (denominator < 0) else -quotient
 
 
-def _face_normal(model: Model, face: tuple[int, int, int]) -> tuple[int, int, int]:
-    a, b, c = (model.vertices[i] for i in face)
+def _face_normal(vertices: Sequence[Vertex], face: Face) -> tuple[int, int, int]:
+    a, b, c = (vertices[i] for i in face)
     bx, by, bz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
     cx, cy, cz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
     x, y, z = by * cz - cy * bz, bz * cx - cz * bx, bx * cy - cx * by
@@ -89,22 +91,34 @@ def light(
     model: Model,
     lighting: tuple[int, int, int, int, int] = PLAYER_LIGHTING,
     render_types: Sequence[int] | None = None,
+    merged_normals: Mapping[int, Sequence[int]] | None = None,
+    hidden_faces: Collection[int] = (),
 ) -> Shading:
     """Light an assembled model as `ModelData.light` does, with the lighting (ambient, contrast, x, y, z).
 
-    `render_types` is the stored render type of each face. When it is None, they come from the model itself."""
-    return _light(model, lighting, _stored_render_types(model) if render_types is None else render_types)
+    `render_types` is the stored render type of each face. When it is None, they come from the model itself.
+
+    `merged_normals` holds the merged normal (x, y, z, magnitude) of each vertex that a seam normal merge changed, and
+    `hidden_faces` the faces that the merge hid (`ModelData.method2660`, lines 1733 to 1815). The light reads the merged
+    normal of such a vertex in place of its vertex normal (lines 1640 to 1692) and draws no hidden face."""
+    stored = _stored_render_types(model) if render_types is None else render_types
+    return _light(model, lighting, stored, merged_normals or {}, hidden_faces)
 
 
-def _light(model: Model, lighting: tuple[int, int, int, int, int], render_types: Sequence[int]) -> Shading:
-    ambient, contrast, lx, ly, lz = lighting
-    divisor = (math.isqrt(lx * lx + ly * ly + lz * lz) * contrast) >> 8
-    sums = [[0, 0, 0, 0] for _ in model.vertices]
+def vertex_normals(vertices: Sequence[Vertex], faces: Sequence[Face], render_types: Sequence[int]) -> list[Normal]:
+    sums, _ = _normals(vertices, faces, render_types)
+    return [(x, y, z, magnitude) for x, y, z, magnitude in sums]
+
+
+def _normals(
+    vertices: Sequence[Vertex], faces: Sequence[Face], render_types: Sequence[int]
+) -> tuple[list[list[int]], dict[int, tuple[int, int, int]]]:
+    sums = [[0, 0, 0, 0] for _ in vertices]
     face_normals: dict[int, tuple[int, int, int]] = {}
     # computeNormals (ModelData.java lines 1444 to 1476) reads the stored render type and not the alpha. A face of
     # render type 0 adds its normal to its vertices, a face of render type 1 keeps its own, and any other adds nothing.
-    for index, face in enumerate(model.faces):
-        normal = _face_normal(model, face)
+    for index, face in enumerate(faces):
+        normal = _face_normal(vertices, face)
         if render_types[index] == 1:
             face_normals[index] = normal
         elif render_types[index] == 0:
@@ -114,6 +128,21 @@ def _light(model: Model, lighting: tuple[int, int, int, int, int], render_types:
                 total[1] += normal[1]
                 total[2] += normal[2]
                 total[3] += 1
+    return sums, face_normals
+
+
+def _light(
+    model: Model,
+    lighting: tuple[int, int, int, int, int],
+    render_types: Sequence[int],
+    merged_normals: Mapping[int, Sequence[int]],
+    hidden_faces: Collection[int],
+) -> Shading:
+    ambient, contrast, lx, ly, lz = lighting
+    divisor = (math.isqrt(lx * lx + ly * ly + lz * lz) * contrast) >> 8
+    sums, face_normals = _normals(model.vertices, model.faces, render_types)
+    for vertex, merged in merged_normals.items():
+        sums[vertex] = list(merged)
     corners: tuple[list[int], list[int], list[int]] = ([], [], [])
     light_values: list[bool] = []
     for index, face in enumerate(model.faces):
@@ -124,7 +153,7 @@ def _light(model: Model, lighting: tuple[int, int, int, int, int], render_types:
         light_values.append(textured)
         # ModelData.java lines 1614 to 1620: alpha -2 (254) makes the render type 3 and alpha -1 (255) makes it 2.
         alpha = model.face_alphas[index]
-        kind = 3 if alpha == 254 else 2 if alpha == 255 else render_types[index]
+        kind = 3 if alpha == 254 else 2 if alpha == 255 or index in hidden_faces else render_types[index]
         if kind == 0:
             # Lines 1639 to 1663 for an untextured face and lines 1674 to 1698 for a textured one.
             for slot, vertex in enumerate(face):

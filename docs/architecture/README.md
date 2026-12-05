@@ -133,6 +133,7 @@ Each row is one Python file under `src/rsps_toolkit/`. The subsystem is one of t
 | `formats/region_loc.py` | regions | Picks the model that a loc placement shows, and applies the recolours and retextures of a definition to a model. |
 | `formats/region_loc_light.py` | regions | Computes the loc light of one part of a placement: the lit corner colours that the client draws it with. |
 | `formats/region_placement.py` | regions | Places each level 0 placement of a region: its slot, its parts, its position and the transform that its object needs. |
+| `formats/region_seam_merge.py` | regions | Does the seam normal merge: adds the vertex normals of touching non-flat-shading locs to their common vertices, in the order of the client's scene walk. |
 | `formats/region_shapes.py` | regions | Gives the triangles of one terrain tile for its shape and rotation. |
 | `formats/repeated_faces.py` | export | Finds the faces that use the same vertices as an earlier face, which the RS Scene export gives vertices of their own. |
 | `formats/set_aside.py` | models | Takes the faces that repeat a vertex out of a model and puts them back at export. |
@@ -153,8 +154,8 @@ A test reads this table: a row whose doc is a link must lead to a file with the 
 | cache | The js5 store, cache profiles, definition decoders and keys | [`docs/architecture/cache.md`](cache.md) |
 | models | The model formats, the model check, colour, light and materials | [`docs/architecture/models.md`](models.md) |
 | regions | Terrain, scenery, the loc light and saved regions | [`docs/architecture/regions.md`](regions.md) |
-| players | Appearance, kits, items and wear positions | `docs/architecture/players.md`, not written yet |
-| npcs-and-effects | NPCs, chatheads and spot effects | `docs/architecture/npcs-and-effects.md`, not written yet |
-| animation | Frames, frame maps, clips and shape keys | `docs/architecture/animation.md`, not written yet |
+| players | Appearance, kits, items and wear positions | [`docs/architecture/players.md`](players.md) |
+| npcs-and-effects | NPCs, chatheads and spot effects | [`docs/architecture/npcs-and-effects.md`](npcs-and-effects.md) |
+| animation | Frames, frame maps, clips and shape keys | [`docs/architecture/animation.md`](animation.md) |
 | export | The game formats and glTF | [`docs/architecture/export.md`](export.md) |
 | scripting | `blender/scripting.py`, the one entry for scripts of other repos | [`docs/architecture/scripting.md`](scripting.md) |

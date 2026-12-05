@@ -7,7 +7,7 @@ from runelite_json import load_items, load_kits
 
 from rsps_toolkit.formats import Model, decode
 from rsps_toolkit.formats.appearance import assemble_body, load_palette, merge
-from rsps_toolkit.formats.lighting import PLAYER_LIGHTING, _divide, joined_render_types, light
+from rsps_toolkit.formats.lighting import PLAYER_LIGHTING, _divide, joined_render_types, light, vertex_normals
 from rsps_toolkit.formats.model import ModelEncoding, NewFormatData
 
 FIXTURES = Path(__file__).parents[1] / "fixtures/appearance"
@@ -230,3 +230,47 @@ def test_a_joined_model_is_lit_with_the_render_types_that_it_is_given():
     joined = merge([part])
     assert light(joined, LOC_LIGHTING, joined_render_types([part])) == light(part, LOC_LIGHTING)
     assert light(joined, LOC_LIGHTING) != light(part, LOC_LIGHTING)
+
+
+def test_the_vertex_normals_are_the_sums_of_the_face_normals_with_the_count_of_the_faces():
+    # computeNormals (ModelData.java lines 1444 to 1466) adds the normal of each face of render type 0 to its three
+    # vertices and counts it. The level face has (0, -256, 0) and the tilted face (0, -228, -114).
+    assert vertex_normals(VERTICES, [LEVEL, TILTED], [0, 0]) == [
+        (0, -484, -114, 2),
+        (0, -484, -114, 2),
+        (0, -256, 0, 1),
+        (0, -228, -114, 1),
+    ]
+
+
+def test_a_vertex_with_a_merged_normal_is_lit_from_it():
+    # ModelData.java lines 1640 to 1647 read the merged normal (field1514) of a vertex where one exists. With
+    # (0, -484, -114) and the magnitude 2: (-10 * -484 + -50 * -114) / (226 * 2) + 80 = 10540 / 452 + 80 = 103, and
+    # (100 * 103) >> 7 = 80, so 10624 + 80. The other two corners keep 10713.
+    model = old_model([TILTED], [COLOUR], [None], [0], [False])
+    shading = light(model, LOC_LIGHTING, merged_normals={0: (0, -484, -114, 2)})
+    assert (shading.corner_a, shading.corner_b, shading.corner_c) == ([10704], [10713], [10713])
+
+
+def test_a_textured_vertex_with_a_merged_normal_is_lit_from_it():
+    # ModelData.java lines 1675 to 1682 read the merged normal for a textured face too: 10540 / 452 + 80 = 103.
+    model = old_model([TILTED], [None], [5], [0], [False])
+    shading = light(model, LOC_LIGHTING, merged_normals={3: (0, -484, -114, 2)})
+    assert (shading.corner_a, shading.corner_b, shading.corner_c) == ([115], [115], [103])
+
+
+def test_a_face_that_a_merge_hid_is_not_drawn_and_still_adds_its_normal_to_its_corners():
+    # ModelData.method2660 (lines 1791 to 1813) gives a hidden face the render type 2 after computeNormals ran (lines
+    # 1734 to 1736). So lines 1635 and 1636 give the face the third corner -2, and vertices 0 and 1 keep the sum of
+    # both faces: 10704, as for the face with alpha 255 above.
+    model = old_model([LEVEL, TILTED], [COLOUR, COLOUR], [None, None], [0, 0], [False, False])
+    shading = light(model, LOC_LIGHTING, hidden_faces={0})
+    assert (shading.corner_a[0], shading.corner_b[0], shading.corner_c[0]) == (0, 0, -2)
+    assert (shading.corner_a[1], shading.corner_b[1], shading.corner_c[1]) == (10704, 10704, 10713)
+
+
+def test_a_hidden_face_with_alpha_254_gives_colour_128():
+    # ModelData.java lines 1614 to 1616 replace the render type 2 of a hidden face by 3 for alpha -2 (254), and lines
+    # 1632 to 1634 give 128 and -1.
+    shading = light(old_model([TILTED], [COLOUR], [None], [254], [False]), LOC_LIGHTING, hidden_faces={0})
+    assert (shading.corner_a, shading.corner_b, shading.corner_c) == ([128], [0], [-1])
