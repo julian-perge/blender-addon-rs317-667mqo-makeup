@@ -32,6 +32,10 @@ _Avoid_: dump, archive
 A particular archived copy of a game's cache. An OpenRS2 snapshot ID identifies the archived copy, while a client revision identifies the game build.
 _Avoid_: revision (when referring to the archived copy)
 
+**Pinned snapshot**:
+The cache snapshot that the repo names by OpenRS2 snapshot ID, size and SHA-256 in `scripts/pinned_cache.py`: snapshot 430. `scripts/fetch-cache.py` fetches it, and the tests that carry the marker `needs_snapshot_430` read it.
+_Avoid_: test cache, real cache
+
 **OpenRS2 snapshot ID**:
 The catalog identifier of a cache snapshot in the OpenRS2 Archive. Snapshot 430 contains an OSRS revision 149 cache; the two numbers identify different things.
 _Avoid_: client revision, JS5 archive ID

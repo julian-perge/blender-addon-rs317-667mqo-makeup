@@ -8,15 +8,13 @@ from pathlib import Path
 import bpy
 import pytest
 from js5_builder import build_region_cache
+from pinned_cache import find_cache
 
 from rsps_toolkit.blender import region_files, region_import
 
 BRIGHTNESS = 0.8
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-needs_snapshot_430 = pytest.mark.skipif(
-    "RSPS_SNAPSHOT_430_CACHE" not in os.environ or not SNAPSHOT_430.is_dir(),
-    reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder",
-)
+SNAPSHOT_430 = find_cache() or Path()
+needs_snapshot_430 = pytest.mark.needs_snapshot_430
 
 
 @pytest.fixture(autouse=True)

@@ -1,16 +1,15 @@
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from pinned_cache import find_cache
 
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-HAS_SNAPSHOT_430 = "RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()
+SNAPSHOT_430 = find_cache() or Path()
 SCRIPT = Path(__file__).parents[2] / "scripts/scan-alpha-clips.py"
 
 
-@pytest.mark.skipif(not HAS_SNAPSHOT_430, reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder")
+@pytest.mark.needs_snapshot_430
 def test_scan_of_snapshot_430_finds_only_sequence_3364() -> None:
     # The two label groups of 3364 are the groups that the client's face alphas (`o`) form in the alpha-3364
     # recordings, for both bodies. The clip count of 217, and that no other clip is printed, come from this scan

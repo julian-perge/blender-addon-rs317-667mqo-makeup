@@ -1,13 +1,13 @@
 import dataclasses
 import json
 import math
-import os
 import shutil
 from pathlib import Path
 
 import bpy
 import pytest
 from js5_builder import rewrite_cache
+from pinned_cache import find_cache
 
 from rsps_toolkit.animation.clip import pose_vertices, read_sequence
 from rsps_toolkit.animation.label_fit import fit_frame, fitted_vertices
@@ -695,11 +695,8 @@ def test_a_second_bone_bake_refuses_a_clip_whose_keys_were_edited(cache):
     assert clip_action(collection) == action
 
 
-SNAPSHOT_430 = Path(os.environ.get("RSPS_SNAPSHOT_430_CACHE", "")).expanduser()
-HAS_SNAPSHOT_430 = "RSPS_SNAPSHOT_430_CACHE" in os.environ and SNAPSHOT_430.is_dir()
-needs_cache = pytest.mark.skipif(
-    not HAS_SNAPSHOT_430, reason="RSPS_SNAPSHOT_430_CACHE does not name a snapshot 430 cache folder"
-)
+SNAPSHOT_430 = find_cache() or Path()
+needs_cache = pytest.mark.needs_snapshot_430
 
 
 @needs_cache

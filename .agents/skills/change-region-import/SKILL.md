@@ -23,7 +23,7 @@ uv run pytest tests/unit -k region
 scripts/test-blender.sh tests/blender/test_region_import.py tests/blender/test_region_files.py
 ```
 
-The tests marked `needs_snapshot_430` import real regions and skip without the cache. Run them with `RSPS_SNAPSHOT_430_CACHE` set before you report a change of the import as checked ([run Blender tests](../run-blender-tests/SKILL.md)).
+The tests marked `needs_snapshot_430` import real regions and skip without the cache. Run them with `RSPS_REQUIRE_CACHE=1` before you report a change of the import as checked ([run Blender tests](../run-blender-tests/SKILL.md)).
 
 ## Measure
 
@@ -35,10 +35,10 @@ $B -b --factory-startup --python-exit-code 1 --python scripts/measure-region-mat
     build <path to cache> <new-empty-dir> --region 48_50
 ```
 
-[check-region-import-time.py](../../../scripts/check-region-import-time.py) compares the import time of regions 48_50, 50_53 and 51_49 with the time at commit `f51532e`. It times both in the same run, best of three, and exits 1 when a region is less than 15% faster. Run it when no other Blender runs on the machine, because a second Blender changes the times.
+[check-region-import-time.py](../../../scripts/check-region-import-time.py) compares the import time of regions 48_50, 50_53 and 51_49 with the time at commit `f51532e`. It times both in the same run, in two Blenders per tree, and exits 1 when a region is less than 15% faster. Run it when no other Blender runs on the machine, because a second Blender changes the times.
 
 ```bash
-RSPS_SNAPSHOT_430_CACHE=<path to cache> uv run scripts/check-region-import-time.py
+uv run scripts/check-region-import-time.py
 ```
 
 Give a time as the best of three runs, with the region and the machine. The known hot spots are in [the Scim.GG comparison](../../../docs/research/scimgg-comparison.md#3-three-measured-hot-spots).
