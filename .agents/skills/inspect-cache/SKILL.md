@@ -7,7 +7,7 @@ description: Look at what the snapshot 430 cache holds for one id with scripts/c
 
 Use [scripts/cache.py](../../../scripts/cache.py) when a task needs the value of a field, the models of a definition or the bytes of a group. Do not write a new probe script for that. The script reads with the decoders of the add-on, so it shows what the add-on sees. It is not a second reader: never take an expected value of a test from its output ([Coding standards](../../../CODING_STANDARDS.md)).
 
-The script finds the cache with `find_cache` of [scripts/pinned_cache.py](../../../scripts/pinned_cache.py). `--cache <path to cache>` names another cache folder. When there is no cache, it prints the command that fetches one and exits 2.
+The script finds the cache with `find_cache` of [scripts/pinned_cache.py](../../../scripts/pinned_cache.py). `--cache <path to cache>` names another cache folder. When it finds no cache, it prints the command that fetches one and exits 2. When the folder that `--cache` names holds no cache, it says so and exits 2.
 
 ## Which subcommand
 

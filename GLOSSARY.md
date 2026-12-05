@@ -66,6 +66,10 @@ _Avoid_: face type, draw type
 The byte per face that the client lights a model by. 0 is a smooth face, 1 is a flat face, 3 draws the face in the colour 128, and any other value hides it. A model of the new format stores it, and the client stores 1 or 0 for an old-format face by its flat shading. A face alpha of 254 makes it 3 and 255 makes it 2 for the light (2018 client, `ModelData.java` lines 638, 932 to 938, 1444 to 1476 and 1614 to 1673).
 _Avoid_: face type, draw type
 
+**Sentinel**:
+A value of a per-face byte that changes how the client draws the face, where the other values give an amount: a face alpha of 254 or 255, and a face render type above 1. `scripts/cache.py model` lists the faces that carry one.
+_Avoid_: magic value, special face
+
 **Face alpha**:
 A byte of transparency per face, where 0 is opaque and 255 is fully transparent. A plain face covers (256 - alpha) / 256 of its pixels, a plain face of alpha 254 covers none, and the client never draws a face of alpha 255. A textured face ignores it, except that alpha 254 and 255 hide it ([ADR 0036](docs/adr/0036-textured-faces-and-face-alpha-show-as-the-client-draws-them.md)).
 _Avoid_: opacity, transparency

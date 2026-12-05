@@ -224,6 +224,23 @@ def test_an_id_that_the_cache_lacks_exits_1_and_names_the_id(capsys, npc_cache) 
     assert "NPC 261" in err
 
 
+@pytest.mark.parametrize(
+    "arguments", [("model", -1), ("group", 2, -1), ("group", -1, 0), ("npc", -1), ("region", -1, 50)], ids=str
+)
+def test_a_number_below_0_exits_1_with_one_line_and_no_traceback(capsys, npc_cache, arguments) -> None:
+    code, out, err = run(capsys, *arguments, "--cache", npc_cache)
+
+    assert code == 1
+    assert out == ""
+    assert len(err.splitlines()) == 1
+    assert "below 0" in err
+
+
+def test_a_group_of_another_index_that_does_not_unpack_gets_no_landscape_hint(capsys, npc_cache) -> None:
+    assert "landscape" not in cache.unpack_hint(2)
+    assert "landscape" in cache.unpack_hint(cache.MAP_INDEX)
+
+
 def test_a_cache_folder_with_no_data_file_exits_2(capsys, tmp_path) -> None:
     code, out, err = run(capsys, "npc", 260, "--cache", tmp_path)
 

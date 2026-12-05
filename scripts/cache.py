@@ -153,7 +153,7 @@ def group_fields(store: Js5Store, index: int, group: int, each_file: bool) -> Fi
     try:
         data = unpack(raw)
     except (OSError, EOFError, zlib.error, ValueError) as error:
-        return fields | {"unpacked": f"no ({error}). A landscape group unpacks only with its key."}
+        return fields | {"unpacked": f"no ({error}).{unpack_hint(index)}"}
     ids = (0,) if index == REFERENCE_INDEX else store.groups(index).get(group, (0,))
     files = split(data, ids)
     fields |= {"unpacked_bytes": len(data), "file_count": len(files), "first_file": ids[0], "last_file": ids[-1]}
@@ -274,6 +274,10 @@ def as_plain_json(fields: Fields) -> Fields:
     return json.loads(json.dumps(fields))
 
 
+def unpack_hint(index: int) -> str:
+    return " A landscape group unpacks only with its key." if index == MAP_INDEX else ""
+
+
 def parser() -> argparse.ArgumentParser:
     shared = argparse.ArgumentParser(add_help=False)
     shared.add_argument("--cache", type=Path, help="the cache/ folder of snapshot 430 (default: the cache found)")
@@ -311,6 +315,10 @@ def main(argv: list[str] | None = None) -> int:
     if folder is None:
         print(no_cache_message(), file=sys.stderr)
         return NO_CACHE
+    for name in ("id", "x", "y", "index", "group"):
+        if getattr(arguments, name, 0) < 0:
+            print(f"error: {name} {getattr(arguments, name)} is below 0", file=sys.stderr)
+            return LACKS_OR_REFUSES
     try:
         fields = as_plain_json(arguments.read(TracingStore(folder), arguments))
     except (LookupError, FileNotFoundError, ValueError) as error:
