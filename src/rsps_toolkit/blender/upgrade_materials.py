@@ -33,7 +33,8 @@ def _material_alpha(material: bpy.types.Material) -> int | None:
     """The alpha of a blended material, read from its shader's Alpha input as (255 - alpha) / 255, or None if the
     material is not blended or has no Principled shader.
 
-    Unverified: the formula comes from the removed importers, and no PMN tool export has confirmed it (issue 32).
+    Unverified: the formula comes from the removed importers, and no PMN tool export has confirmed it (issue 32,
+    docs/open-questions.md#models-pmn-material-alpha).
     """
     if material.surface_render_method != "BLENDED" or material.node_tree is None:
         return None

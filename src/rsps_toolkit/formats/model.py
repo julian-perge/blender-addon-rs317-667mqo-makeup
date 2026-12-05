@@ -58,7 +58,8 @@ class Model:
     face_skins: list[int] | None = None
     vertex_skins: list[int] | None = None
     # Unverified against the client: only kind-zero records are treated as naming vertices; newer complex records
-    # keep their source words at the same indices without being interpreted as vertices.
+    # keep their source words at the same indices without being interpreted as vertices
+    # (docs/open-questions.md#models-texture-record-kinds).
     texture_triangles: list[Face] = field(default_factory=list)
     face_texture_triangles: list[int | None] = field(default_factory=list)
     flat_shaded: list[bool] = field(default_factory=list)

@@ -3,7 +3,8 @@
 The revision 149 client reads a player's stance clips from the appearance block the server sends, and no cache holds
 a weapon to clip table (evidence: `docs/research/weapon-stance-sets.md`, sections 1 and 3). `data/weapon_clips.json`
 takes them from tables of 2024 and 2026, so whether the game gave each weapon the same clips in July 2017 is not
-verified. `scripts/generate-weapon-clips.py` writes it and records both sources and their licences.
+verified (docs/open-questions.md#players-weapon-clips-2017). `scripts/generate-weapon-clips.py` writes it and records
+both sources and their licences.
 """
 
 import json
@@ -14,7 +15,8 @@ PATH = Path(__file__).parent.parent / "data" / "weapon_clips.json"
 # The stance clips are in the order the client reads them from the appearance block (research note, section 1).
 STAND, TURN, WALK, WALK_BACK, WALK_LEFT, WALK_RIGHT, RUN = range(7)
 # The attack clips are Alter's accurate, aggressive, controlled and defensive clips, then block. Plan 13 reads the
-# four as the style buttons of the game's combat options in order, an inference from the whip and the 2h sword.
+# four as the style buttons of the game's combat options in order, an inference from the whip and the 2h sword
+# (docs/open-questions.md#players-weapon-attack-clip-order).
 BLOCK = 4
 
 

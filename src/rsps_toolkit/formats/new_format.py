@@ -1,7 +1,8 @@
 """OSRS revision-149 FF FF models, read into their raw source fields.
 
 The field layout follows tests/fixtures/models/osrs149/README.md. Whether the client changes these fields
-before rendering has not been checked against client code here.
+before rendering has not been checked against client code here
+(docs/open-questions.md#models-new-format-field-changes).
 """
 
 import struct

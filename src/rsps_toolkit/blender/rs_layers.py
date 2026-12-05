@@ -203,7 +203,7 @@ def write_texture_triangles(
     """Store the texture records; vertex_records says which ones hold vertex numbers (all do when it is None).
 
     The other records of a newer model hold raw parameter words, which are kept as given but have no corners
-    (unverified: see model_source.names_vertices).
+    (unverified: see model_source.names_vertices and docs/open-questions.md#models-texture-record-kinds).
     """
     positions = [game_position(v.co) for v in mesh.vertices]
     holds_vertices = vertex_records or [True] * len(triangles)
