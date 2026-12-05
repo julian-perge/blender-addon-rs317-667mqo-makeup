@@ -2,7 +2,7 @@
 
 Status: resolved on 2026-11-12 (merged in pull request 7). Approved by the user on 2026-11-12.
 
-Written on 2026-11-12 from the scratch spec (deleted after the merge), which followed the decisions 1 to 5 in issue 14 (`git show 2a78edd:.scratch/osrs-focus/issues/14-a-clip-fading-every-label-makes-23-materials.md`) (the user chose them on 2026-11-10). The scratch spec was written before the workflow in [docs/agents/workflow.md](../../docs/agents/workflow.md). This spec keeps its content and adds the areas that the workflow needs. The code sites below were checked on 2026-11-12.
+Written on 2026-11-12 from the scratch spec (deleted after the merge), which followed the decisions 1 to 5 in issue 14 (`git show 2a78edd:.scratch/osrs-focus/issues/14-a-clip-fading-every-label-makes-23-materials.md`) (the user chose them on 2026-11-10). The scratch spec was written before the workflow in `docs/agents/workflow.md`, which the [Process section of AGENTS.md](../../AGENTS.md#process) replaced on 2026-12-05. This spec keeps its content and adds the areas that the workflow needs. The code sites below were checked on 2026-11-12.
 
 ## Objective
 

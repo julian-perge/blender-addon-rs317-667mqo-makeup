@@ -1,0 +1,5 @@
+tests/fixtures/
+tasks/old/
+spec/old/
+uv.lock
+pyrefly-baseline.json

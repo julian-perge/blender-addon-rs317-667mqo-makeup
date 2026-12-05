@@ -8,7 +8,7 @@
 
 **Tech Stack:** Java 25, Maven, RuneLite cache 1.13.6; Python 3.13, uv, pytest; Blender 5.2.3 and real headless Blender tests.
 
-**Spec:** [Approved design](../../../spec/old/game-animation.md). Read [research and runtime evidence](../../../docs/research/blender-animations.md) and [HANDOFF.md](../../HANDOFF.md) too.
+**Spec:** [Approved design](../../../spec/old/game-animation.md). Read [research and runtime evidence](../../../docs/research/blender-animations.md) and `HANDOFF.md` too, which [the earlier layout](../../../docs/research/earlier-layout.md) says how to read.
 
 ## Global Constraints
 
