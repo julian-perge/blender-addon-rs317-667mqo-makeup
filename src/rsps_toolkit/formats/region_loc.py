@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from .loc_definition import LocDefinition
-from .model import Model
+from .model import Model, trusted_copy
 
 _NO_TEXTURE = 0xFFFF
 """The value that a retexture would write as the texture -1 of the client's `short`."""
@@ -101,4 +101,4 @@ def recolour_model(model: Model, recolours: Sequence[tuple[int, int]], retexture
         textures = [replacement if texture == find else texture for texture in textures]
     if new_data is not None:
         new_data = replace(new_data, textured_face_colours=tuple(kept))
-    return replace(model, face_colours=colours, face_textures=textures, new_data=new_data)
+    return trusted_copy(model, face_colours=colours, face_textures=textures, new_data=new_data)

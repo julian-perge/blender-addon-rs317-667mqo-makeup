@@ -8,11 +8,10 @@ not checked against it. The client merges the normals of touching non-flat-shadi
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
 
 from .lighting import Shading, light
 from .loc_definition import LocDefinition
-from .model import Model
+from .model import Model, trusted_copy
 from .region import Placement
 from .region_contour import client_vertex, contour_heights
 from .region_loc import shown_loc_id
@@ -59,7 +58,7 @@ def loc_light(
         heights = contour_heights(placement, part, raw, shown, vertices, height)
         if heights is not None:
             vertices = [(x, y, z) for (x, _, z), y in zip(vertices, heights, strict=True)]
-    return light(replace(model, vertices=vertices, faces=faces), lighting, render_types)
+    return light(trusted_copy(model, vertices=vertices, faces=faces), lighting, render_types)
 
 
 def refuse_undrawn_decoration(placement: Placement, raw: LocDefinition, shown: LocDefinition) -> None:

@@ -1,4 +1,5 @@
-from dataclasses import dataclass, field
+import copy
+from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from typing import Literal
 
@@ -70,8 +71,18 @@ class Model:
         check(self)
 
 
-def check(model: Model) -> None:
-    """Raise InvalidModelError when fields contradict their encoding or profile."""
+def trusted_copy(model: Model, **changes: object) -> Model:
+    unknown = changes.keys() - {field.name for field in fields(Model)}
+    if unknown:
+        raise TypeError(f"Model has no field {', '.join(sorted(unknown))}")
+    copied = copy.copy(model)
+    for name, value in changes.items():
+        setattr(copied, name, value)
+    check_counts(copied)
+    return copied
+
+
+def check_counts(model: Model) -> None:
     _require(isinstance(model.encoding, ModelEncoding), f"Unsupported model encoding {model.encoding!r}")
     _require(model.profile in (None, "osrs-149"), f"Unsupported model profile {model.profile!r}")
     newer = model.encoding is ModelEncoding.OSRS_FFFF
@@ -103,11 +114,20 @@ def check(model: Model) -> None:
         _require(count == vertex_count, f"vertex_skins has {count} entries for {vertex_count} vertices")
     source = model.new_data
     if source is not None:
-        _check_new_types(model, source)
         _require(len(source.textured_face_colours) == face_count, "Independent face colour count mismatch")
         _require(len(source.face_render_types) == face_count, "Face render type count mismatch")
         _require(len(source.texture_render_types) == len(model.texture_triangles), "Texture kind count mismatch")
         _require(len(source.texture_parameters) == len(model.texture_triangles), "Texture parameter count mismatch")
+
+
+def check(model: Model) -> None:
+    """Raise InvalidModelError when fields contradict their encoding or profile."""
+    check_counts(model)
+    newer = model.encoding is ModelEncoding.OSRS_FFFF
+    vertex_count = len(model.vertices)
+    source = model.new_data
+    if source is not None:
+        _check_new_types(model, source)
         _require(bool(source.tail), "OSRS-149 source tail is missing")
         flags = source.section_flags
         _require(
