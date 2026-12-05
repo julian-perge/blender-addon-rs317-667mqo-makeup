@@ -11,7 +11,7 @@ This file is the entry to the architecture docs of the extension. It states the 
 - A script of another repo calls the functions of `blender/scripting.py` only. That module reads no preference and no panel state, and it works with the add-on not enabled. The script builds a look with `Look` of `formats/appearance_look.py`. Source: [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md).
 - `blender/` is one flat folder. The modules of one feature share a name prefix: `appearance_` for the player, `region_` for regions and `npc_` for NPCs. Source: the code.
 - The painters and the weighter read and write the stored game values of a mesh only through `blender/rs_layers.py`. Source: [ADR 0016](../adr/0016-painters-and-the-weighter-write-layers-through-rs-layers.md).
-- Every operator, panel and property group reaches Blender through the `classes` tuple of its module, which `blender/__init__.py` registers. `blender/__init__.py` also registers the scene properties, the handlers, the viewport draw handlers and the menu entries. Source: the code.
+- Every operator, panel and property group reaches Blender through the `classes` tuple of its module, which `blender/__init__.py` registers. `blender/__init__.py` also registers the scene properties, the handlers, the menu entries and five viewport draw handlers. The draw handler of the texture triangle overlay is the exception: `blender/pmn_texturing.py` adds it when the user turns the overlay on, and `blender/__init__.py` only removes it. Source: the code.
 
 ## Where changes belong
 
@@ -37,7 +37,7 @@ This file is the entry to the architecture docs of the extension. It states the 
 | A new operator or panel | A module of `blender/` with the prefix of its feature. Add the class to the `classes` tuple of the module, and a new module to `classes` in `blender/__init__.py` | [Run Blender tests](../../.agents/skills/run-blender-tests/SKILL.md) |
 | A preference | `blender/preferences.py`. A function of `blender/scripting.py` takes the same value as an argument | [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md) |
 | What a script of another repo may call | `blender/scripting.py` | [Scripted use](../scripted-use.md), [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md) |
-| A table that ships with the extension | A JSON file in `data/`, written by a `scripts/generate-*.py` script and loaded by one module of `formats/` or `animation/` | The docstring of the module that loads it |
+| A table that ships with the extension | A JSON file in `data/`, loaded by one module of `formats/` or `animation/`. A `scripts/generate-*.py` script writes it. The palette `data/revision149-palette.json` is the exception: `docs/research/osrs-focus/extract_palette.py` writes it | The docstring of the module that loads it |
 | A game value that a painter or the weighter edits | `blender/painter.py` for render priorities and face skins, `blender/weighter.py` for vertex skins | [ADR 0016](../adr/0016-painters-and-the-weighter-write-layers-through-rs-layers.md) |
 
 ## Module map
@@ -53,7 +53,7 @@ Each row is one Python file under `src/rsps_toolkit/`. The subsystem is one of t
 | `animation/frames.py` | animation | Decodes the revision 149 frame map, frame and sequence files, and gives the frame schedule of a sequence from the per-tick frame counter of the client. |
 | `animation/label_fit.py` | animation | Fits one rotation, one uniform scale and one translation for each skin label of a posed frame, for a clip that plays on label bones. |
 | `animation/poses.py` | animation | Compiles the parts of a bundle recipe into one asset and applies the transforms of a frame to its vertices in the integer arithmetic of the client. |
-| `blender/__init__.py` | package | Registers every class, scene property, handler, viewport draw handler and menu entry of the extension, and removes them again. |
+| `blender/__init__.py` | package | Registers every class, scene property, handler and menu entry of the extension and five viewport draw handlers, and removes them again. It also removes the draw handler that `blender/pmn_texturing.py` adds. |
 | `blender/aether_materials.py` | models | Holds the Aether Material Engine panel and its operators, which tint and reset the material colours of the selected objects and warn of materials with no Principled BSDF. |
 | `blender/animation.py` | animation | Builds the playback objects of an animation bundle, marks them as a presentation, and refuses a model export of a presentation. |
 | `blender/appearance_bone_action.py` | animation | Writes a posed clip into an action that keys the joint bones and label bones of a rig, with the fade properties of the clip. |
@@ -73,7 +73,7 @@ Each row is one Python file under `src/rsps_toolkit/`. The subsystem is one of t
 | `blender/appearance_props.py` | players | Defines the appearance properties of a scene with their kit, colour and item choices, and converts them to and from an `AppearancePreset`. |
 | `blender/appearance_shape_keys.py` | animation | Writes a posed clip onto the mesh objects of a player as one shape key for each frame, and removes those keys again. |
 | `blender/appearance_swatches.py` | players | Makes the square colour icons of the colour dropdowns at the Brightness preference. |
-| `blender/axes.py` | models | Holds the matrix that changes game coordinates into Blender coordinates. The player, NPC and clip modules use it. |
+| `blender/axes.py` | models | Holds the matrix that changes game coordinates into Blender coordinates. Five modules of the player preview, the player collection, the held items and the baked clips import it. |
 | `blender/export_gltf.py` | export | Holds the RS Scene (.glb) export operator: it copies the selected meshes and rigs, prepares the copies for an unlit page, and writes one clip for each action. |
 | `blender/export_model.py` | export | Holds the model export operator: it checks the whole selection, applies an export preset or a drop transform (`DROP_PARAMS`), and writes the model files. |
 | `blender/face_materials.py` | models | Creates one material for each face colour or texture ID with its face alpha, stores the game values on the material, and reads them back. |
@@ -86,7 +86,7 @@ Each row is one Python file under `src/rsps_toolkit/`. The subsystem is one of t
 | `blender/npc_collection.py` | npcs-and-effects | Builds an NPC collection (the lit mesh and its rig) from an NPC definition, and holds the Create NPC and Make Rig operators. |
 | `blender/npc_panel.py` | npcs-and-effects | Draws the NPC sidebar panel and holds the operator behind its bake buttons. |
 | `blender/painter.py` | models | Holds the render priority painter and the face skin painter: their operators, panels and viewport overlays, written through `rs_layers`. |
-| `blender/pmn_texturing.py` | models | Holds the texture tool: its operators give faces a texture and a texture triangle, fit triangles to UV edits, add texture drivers, and draw the triangles in the viewport. |
+| `blender/pmn_texturing.py` | models | Holds the texture tool: its operators give faces a texture and a texture triangle, fit triangles to UV edits, add texture drivers, and draw the triangles in the viewport through a draw handler that the module adds itself. |
 | `blender/preferences.py` | package | Defines the add-on preferences (the texture folder, the cache folder and the brightness) and finds texture PNG files in the texture folders. |
 | `blender/region_files.py` | regions | Saves one imported region to its own .blend with the key of its import, and appends a saved region whose key still matches. |
 | `blender/region_import.py` | regions | Imports one region of the cache into a collection (the level 0 terrain and scenery), reports the tiles, the scenery and the bridge tiles, and holds the File > Import operator. |
@@ -115,7 +115,7 @@ Each row is one Python file under `src/rsps_toolkit/`. The subsystem is one of t
 | `formats/floor_definition.py` | cache | Decodes and reads the underlay and overlay definitions, with the HSL values that the client derives from their colours. |
 | `formats/item_definition.py` | cache | Decodes an item definition and refuses an unknown opcode. |
 | `formats/item_model.py` | players | Builds the inventory model of an item as the client builds it, and gives the item light. |
-| `formats/item_wear.py` | players | Loads `data/item_wear.json`: the equipment slot of each worn item and the kit slots that it hides. |
+| `formats/item_wear.py` | players | Loads `data/item_wear.json`: the equipment slot of each worn item and the equipment slots that it hides. |
 | `formats/js5.py` | cache | Reads groups and files from a js5 disk cache: the sectors, the container, the XTEA decryption, the reference table and the name hash. |
 | `formats/kit_definition.py` | cache | Decodes an identity kit definition and refuses an unknown opcode. |
 | `formats/kit_names.py` | players | Gives each identity kit the name of the style that uses its model in the style enums of the cache. |
