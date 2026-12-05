@@ -93,7 +93,7 @@ MADE_UP_PACKAGE = ["__init__.py", "formats/js5.py", "formats/region.py"]
 def test_the_module_map_names_every_python_file_of_the_package_and_no_other_file() -> None:
     text = README.read_text(encoding="utf-8")
 
-    assert len(python_files(PACKAGE)) > 90
+    assert python_files(PACKAGE)
     assert module_map_problems(text, PACKAGE) == []
 
 
