@@ -23,11 +23,11 @@ scripts/named-client/build.sh --gamepack <path to gamepack-149.jar>
 
 ## Record a name
 
-When a session gives a name to a placeholder (a class or member that the mapper left obfuscated), add one row to `docs/research/client-names.tsv`. The columns are `kind`, `obf_class`, `obf_member`, `descriptor`, `name` and `evidence`. The evidence is a link to the research file and section that shows why the name fits. Rows from the mapper carry `runelite-mapper`.
+When a session gives a name to a placeholder (a mapper name of the form `class`, `field`, `method` or `vmethod` plus digits), add one row to `docs/research/client-names.tsv`. The columns are `kind`, `obf_class`, `obf_member`, `descriptor`, `name` and `evidence`. The evidence is a link to what shows that the name fits, such as the path of a research file. Rows from the mapper carry `runelite-mapper`.
 
 ## Limits
 
-- The mapper reported 48 members that it could not confirm in revision 149. Such a name can be absent, or sit on another class.
+- The checker of the mapper reported 48 errors from revision 170 to 149. A name that it flagged can be absent, or sit on another class.
 - Two builds on different JDK patch versions differed in two rows.
 
 Check a name that a decoder or a test depends on against `javap` before you use it.

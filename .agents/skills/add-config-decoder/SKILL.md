@@ -5,7 +5,7 @@ description: Add a decoder for a definition type of the snapshot 430 cache, with
 
 # Add a config decoder
 
-Use this for a new definition type of the cache (a config group of index 2, or another opcode list). [formats/spot_effect.py](../../../src/rsps_toolkit/formats/spot_effect.py) with [test_spot_effect.py](../../../tests/unit/test_spot_effect.py) is a short example of every step.
+Use this for a new definition type of the cache (a config group of index 2, or another opcode list). [formats/spot_effect.py](../../../src/rsps_toolkit/formats/spot_effect.py) with [test_spot_effect.py](../../../tests/unit/test_spot_effect.py) is a short example of steps 1, 2 and 5. The NPC decoder ([formats/npc_definition.py](../../../src/rsps_toolkit/formats/npc_definition.py)) is the example of steps 3 and 4.
 
 ## Steps
 
@@ -15,7 +15,7 @@ Use this for a new definition type of the cache (a config group of index 2, or a
    - It raises `ValueError` for an opcode that it does not know, and for bytes after the closing opcode. Never relax either check: they stop a wrong parse from passing without notice.
    - `read_<type>(store, id)` reads the group from a `Js5Store` and raises `NotInCacheError` for an id that the cache lacks.
    - The docstring names the client method that the decoder follows.
-3. **Copy the fixtures from the cache, unchanged.** [extract-config-fixtures.py](../../../scripts/extract-config-fixtures.py) copies the kits, the style enums and the test NPCs to `tests/fixtures/`. For another group, add a `write(...)` call there. The script stops when an existing file differs from the cache.
+3. **Copy the fixtures from the cache, unchanged.** [extract-config-fixtures.py](../../../scripts/extract-config-fixtures.py) copies the kits, the style enums and the test NPCs to `tests/fixtures/`. It has no call for another group, so add a `write(...)` call there. The script stops when an existing file differs from the cache.
 
    ```bash
    uv run scripts/extract-config-fixtures.py --cache <openrs2-430 folder>/cache

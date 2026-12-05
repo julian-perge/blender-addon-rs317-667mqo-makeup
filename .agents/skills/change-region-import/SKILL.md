@@ -12,7 +12,7 @@ description: Change how a region is read or imported: the decisions in force, th
 
 ## The fixture region
 
-`tests/fixtures/region/` holds region 48_50: its landscape group and keys, the terrain of the region and its eight neighbours, and the loc, floor and texture definitions it needs. The expected values come from [RegionReference.java](../../../tests/fixtures/RegionReference.java), which reads the same files with RuneLite's cache library. It has one mode per reference file: `landscape`, `terrain`, `floors` and `locs`. Its header gives the class path of each mode. The terrain mode needs cache library 1.9.0, because later versions read each terrain opcode of snapshot 430 wrongly.
+`tests/fixtures/region/` holds region 48_50: its landscape group and keys, the terrain of the region and its eight neighbours, and the loc, floor and texture definitions it needs. The expected values come from [RegionReference.java](../../../tests/fixtures/RegionReference.java), which reads the same files with RuneLite's cache library. It has one mode per reference file: `landscape`, `terrain`, `floors` and `locs`. Its header gives the class path of each mode. The terrain mode needs cache library 1.9.0. With 1.13.6 it reads past the end of the group, because that version reads each terrain opcode as 16 bits and snapshot 430 stores 8 bits.
 
 A change that reads a new value adds a mode or a field to the reference first, and then the test. Never write an expected value from the code under test.
 

@@ -31,7 +31,7 @@ Recommendations, in the order of what they save:
 - The measurements ran in a Linux cloud container, with snapshot 430 downloaded from OpenRS2. The scripts were scratch files and are not in the repo.
 - Blender is not installed there. No Blender test ran, and no time inside Blender was measured. The region timings below cover the Python that runs before Blender builds objects, with `bpy` replaced by a stand-in. A later run in headless Blender on the owner's machine measured the whole import (see [Speed](#3-three-measured-hot-spots)).
 - Both clones are shallow. The history of Scim.GG's agent docs is not visible, so this report describes its layout as it stands and does not say how it got there.
-- The source of the `agent-skills` commands was not readable. The layout below therefore leaves every file that those commands may read where it is. The source of agent-skills 0.20.0 now settles what they read: the `agent-skills` CLI reads `docs/agents/workflow.md` and the `## Workflow` block of `AGENTS.md` or `CLAUDE.md`, and it names the first of `CODING_STANDARDS.md`, `AGENTS.md` and `CLAUDE.md` as the standard. It reads no other file of `docs/agents/`. The `/agent-skills:setup-workflow` command also checks and rewrites `docs/agents/issue-tracker.md`.
+- The source of the `agent-skills` commands was not readable. The first version of the layout therefore left every file that those commands may read where it was. The source of agent-skills 0.20.0 now settles what they read: the `agent-skills` CLI reads `docs/agents/workflow.md` and the `## Workflow` block of `AGENTS.md` or `CLAUDE.md`, and it names the first of `CODING_STANDARDS.md`, `AGENTS.md` and `CLAUDE.md` as the standard. It reads no other file of `docs/agents/`. The `/agent-skills:setup-workflow` command also checks and rewrites `docs/agents/issue-tracker.md`.
 - This report lands under the rules of `docs/agents/workflow.md` on `main`: one task issue for each pull request, and a review decision comment, without which `agent-skills land` refuses to merge.
 - On 2026-12-05 the owner decided that this repo moves from the `agent-skills` workflow to skills of its own in `.agents/skills/`. The layout and the order below follow that decision. Until the steps of [The workflow file](#the-workflow-file) are done, `main` keeps the `## Workflow` block of `AGENTS.md` and `docs/agents/workflow.md`.
 
@@ -136,7 +136,7 @@ A later run measured the whole import in headless Blender on the owner's machine
 | Model check skipped on every construction (upper bound) | 3,553 | 7,573 | 2,136 |
 | Both | 3,296 | 6,906 | 1,698 |
 
-In Blender the model check is the larger gain: 0.5 to 2.6 s for a region, against 0.2 to 0.5 s for the noise. Both changes together save 30 to 36% of the import, against 63% of the Python part alone. A profile of region 48_50 (1,498 objects) put 22% of the time in `check` (4,752 calls), 21% in `model_to_object`, 19% in `load_terrain` and 18% in `loc_light`. All cache reads together took under 5%.
+In Blender the model check is the larger gain: 0.5 to 2.6 s for a region, against 0.2 to 0.5 s for the noise. Both changes together save 30 to 36% of the import, against 63% of the Python part alone. The two numbers are not the same variant: the Python table skips the check on internal copies only, and this table skips it on every construction. A profile of region 48_50 (1,498 objects) put 22% of the time in `check` (4,752 calls), 21% in `model_to_object`, 19% in `load_terrain` and 18% in `loc_light`. All cache reads together took under 5%.
 
 ADR 0033 gives 6 to 9 seconds for region 51_49 on the owner's machine, and this run took 2.6 s. The cause of the difference was not measured.
 
@@ -194,7 +194,7 @@ The agent file states rules, and the reader follows a link only when the work to
 | --- | --- | --- |
 | `AGENTS.md` with rules by area | `AGENTS.md` with process rules and a reading list | The rules of each area are not in it |
 | `docs/agent-reference.md` | `docs/agents/architecture.md`, `testing.md` and `blender.md` | Three files with no tie to sections of `AGENTS.md` |
-| `.agents/skills/` | `docs/hand-made-motion.md`, `scripts/named-client/README.md` and parts of `testing.md` | Procedures are mixed into reference docs |
+| `.agents/skills/` | Six task guides since the pull request of this report. Before it: `docs/hand-made-motion.md`, `scripts/named-client/README.md` and parts of `testing.md` | The process rules are still in `docs/agents/workflow.md` |
 | `CONTRIBUTING.md` evidence standard | `CODING_STANDARDS.md`, with the source table at the top of `docs/research/model-formats.md` | The standard is strong. The order of sources sits in a research file |
 | `docs/architecture/` | 39 ADRs, plus one module list with a date | No description of the current state |
 | Facts spec | `docs/research/model-formats.md` and other research files | Present, under mixed names |
@@ -312,7 +312,7 @@ A task guide replaces none of them. A guide says how to do one kind of step, and
 | Plan | The skill for issues: sub-issues, native blockers and the task body |
 | Build | Rules in `AGENTS.md`: the branch and commit names, the verify command and the closing keyword. The Blender test rules are in `run-blender-tests` |
 | Commit review, Review | One skill for the review: a reviewer that did not write the code, and where its decision is recorded |
-| Earlier layout | `docs/architecture/README.md`, as history. It is not a process rule |
+| Earlier layout | A note in `docs/research/`, as history. It is not a process rule |
 | Checks | A skill for the merge. Today `agent-skills land` runs `prek run --all-files` and refuses a pull request without a review decision. The skill states the same two conditions, or a script checks them |
 | Unattended run | A skill of its own. An unattended run needs a gate to merge on, so this skill names it |
 | Reports and output decisions | Rules in `AGENTS.md`: a decision goes on the issue, and a choice that changes what the user sees goes to the user first |
