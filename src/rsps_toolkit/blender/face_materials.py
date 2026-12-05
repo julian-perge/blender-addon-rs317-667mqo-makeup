@@ -136,7 +136,8 @@ def _show_texture(material: bpy.types.Material, texture: int, find_texture: Find
     image.image = found if isinstance(found, bpy.types.Image) else bpy.data.images.load(str(found), check_existing=True)
     # The client reads one texel per pixel without filtering (Graphics3D.rasterTextureAffineLine in the 2018 client).
     # The alpha channel is linked too. The alpha of an image from texture_image follows the client, as its docstring
-    # says. Which texels of a texture PNG the client draws see-through is unverified.
+    # says. Which texels of a texture PNG the client draws see-through is unverified
+    # (docs/open-questions.md#models-texture-png-transparency).
     image.interpolation = "Closest"
     material.node_tree.links.new(image.outputs["Color"], bsdf.inputs["Base Color"])
     material.node_tree.links.new(image.outputs["Alpha"], bsdf.inputs["Alpha"])

@@ -199,8 +199,9 @@ def bake_clip(
     `appearance_clip.bake_clip_to_rig`, which also names what is refused.
 
     The frame rate and the frame range of the scene stay as they are, unless `set_scene_timing` is set. Then the bake
-    sets them as the Bake Clip button does. One Blender frame of a clip is one client tick of 20 ms, so a clip plays
-    at its game speed only at 50 frames in a second.
+    sets them as the Bake Clip button does. One Blender frame of a clip is one client tick, so a clip plays at its game
+    speed only at 50 frames in a second. The 20 ms tick is unverified for revision 149
+    (docs/open-questions.md#animation-client-tick-length).
 
     An NPC, a chathead, a spot effect or another NPC collection is baked with `appearance_clip.bake_npc_clip`, which
     poses a chathead with the chat frames of the clip (ADR 0038)."""

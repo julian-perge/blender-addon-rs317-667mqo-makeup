@@ -8,7 +8,7 @@ transform of a diagonal wall decoration with different x and z scales as a locat
 of the spec of issue 35).
 
 Every rule follows the 2018 Old School client, as the spec of issue 35 lists them. Revision 149 is not checked against
-it, and the rules have no second reader.
+it, and the rules have no second reader (docs/open-questions.md#regions-revision-149-rules).
 """
 
 from collections.abc import Callable, Mapping, Sequence

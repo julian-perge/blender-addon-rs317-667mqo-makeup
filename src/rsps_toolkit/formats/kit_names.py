@@ -28,7 +28,8 @@ STYLE_ENUMS = {
 
 # Hands and feet have no style enums. The user took these names from the OSRS wiki makeover interface images (shoes
 # "Basic" and "Elven", wristwear "Basic" and "Plain") and assigned them to the two selectable kits of each category in
-# ascending kit id order. The cache does not confirm which kit is which, so this order is unverified.
+# ascending kit id order. The cache does not confirm which kit is which, so this order is unverified
+# (docs/open-questions.md#players-kit-wiki-names).
 WIKI_NAMES = {4: ("Basic", "Plain"), 6: ("Basic", "Elven"), 11: ("Basic", "Plain"), 13: ("Basic", "Elven")}
 
 
@@ -39,7 +40,8 @@ def load_kit_names(enums: Mapping[int, EnumDefinition], kits: Mapping[int, Kit])
     left over are paired in ascending order, kit id against style key; this holds for every kit that the first rule
     also names, and it is what names the clean-shaven jaw (the one style with no model) and the torsos that share one
     base model. The order rule is unverified against the client: its only check is that it agrees with the model rule
-    for every kit that both rules name. A category whose leftover kits and styles differ in number is left unnamed.
+    for every kit that both rules name (docs/open-questions.md#players-kit-name-order). A category whose leftover
+    kits and styles differ in number is left unnamed.
     """
     names: dict[int, str] = {}
     for category, (names_id, models_id) in STYLE_ENUMS.items():
