@@ -396,7 +396,8 @@ def _expected_uvs(
     # As in formats.texture_uvs: no triangle, or one with the face's own corners, maps the corners directly.
     if triangle is None or triangles[triangle] == ids:
         return (0.0, 0.0), (1.0, 0.0), (0.0, 1.0)
-    # Unverified, as in formats.texture_uvs: other record kinds preview with the face's own corners.
+    # Unverified, as in formats.texture_uvs: other record kinds preview with the face's own corners
+    # (docs/open-questions.md#models-texture-record-kinds).
     if not model_source.names_vertices(kinds, triangle):
         return (0.0, 0.0), (1.0, 0.0), (0.0, 1.0)
     p, m, n = (_position(bm.verts[i]) for i in triangles[triangle])

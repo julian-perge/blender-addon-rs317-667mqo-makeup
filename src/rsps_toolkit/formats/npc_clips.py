@@ -1,7 +1,8 @@
 """The attack, flinch and death clips that the AnotherScape models mod gives an NPC id. Nothing here imports bpy.
 
 `scripts/generate-npc-clips.py` writes `data/npc_clips.json` from the mod and snapshot 430. The mod reads a current
-cache, so whether each clip was that NPC's clip in July 2017 is not verified (ADR 0030).
+cache, so whether each clip was that NPC's clip in July 2017 is not verified (ADR 0030,
+docs/open-questions.md#npcs-and-effects-npc-clips-2017).
 """
 
 import json

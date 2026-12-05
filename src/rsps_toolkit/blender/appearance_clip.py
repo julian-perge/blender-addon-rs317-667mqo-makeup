@@ -36,7 +36,7 @@ CLIP_TRACK = "RS clips"
 # the held clips, not between them on the clip track, where only one strip plays at a time.
 USER_TRACK = "Your motion"
 # One Blender frame is one client tick at 50 fps. The 20 ms tick is revision 1's clock and is unverified for
-# revision 149.
+# revision 149 (docs/open-questions.md#animation-client-tick-length).
 CLIP_FPS = 50
 # In the record of a bone clip that repeats: the Blender frames from the start of its strip to its end.
 REPEAT_KEY = "repeat_frames"
