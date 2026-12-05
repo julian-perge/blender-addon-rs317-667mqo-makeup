@@ -31,13 +31,13 @@ Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a 
 
 - Snapshot 430 (revision 149) is the pinned snapshot. `uv run scripts/fetch-cache.py` fetches it, and `find_cache` of `scripts/pinned_cache.py` finds it. [[cache subsystem doc](docs/architecture/cache.md)]
 - Never write into the folder that `RSPS_SNAPSHOT_430_CACHE` names. [`scripts/fetch-cache.py`]
-- A config decoder refuses an unknown opcode and bytes after the definition. Never relax that. [the docstrings of `formats/loc_definition.py`, `npc_definition.py`, `item_definition.py`, `kit_definition.py`, `enum_definition.py`, `floor_definition.py`, `spot_effect.py` and `texture.py`]
+- A config decoder refuses an unknown opcode and bytes after the definition. The texture decoder reads a fixed layout and refuses bytes after it. Never relax that. [the docstrings of `formats/loc_definition.py`, `npc_definition.py`, `item_definition.py`, `kit_definition.py`, `enum_definition.py`, `floor_definition.py`, `spot_effect.py` and `texture.py`]
 - The index and group numbers live in the module of each decoder, not in one module. Look them up in the "Rules" of the cache subsystem doc. [[cache subsystem doc](docs/architecture/cache.md)]
 - Look at cache data with `scripts/cache.py`, not with a new probe script. Its output is not a second reader. [[inspect the cache](.agents/skills/inspect-cache/SKILL.md)]
 
 ## Models, colour and light
 
-- A fixed light of the client is a named constant, such as `PLAYER_LIGHTING` and `WIDGET_LIGHTING`. Use the constant, never the numbers. [[Lights of the client](docs/agent-reference.md#lights-of-the-client)]
+- A fixed light of the client is a named constant, such as `PLAYER_LIGHTING` and `WIDGET_LIGHTING`. One is not: `formats/region_loc_light.py` writes the loc light direction (-50, -10, -50) as numbers. New code uses a constant, never the numbers. [[Lights of the client](docs/agent-reference.md#lights-of-the-client)]
 - Keep the layer names `RSPRI`, `RSTSKIN` and `VSKIN1:` to `VSKIN3:` stable. Saved files and the exporter read them. [[Saved-file compatibility](docs/agent-reference.md#saved-file-compatibility)]
 - Data that names vertices or faces by index needs tests for the user's edits. [[Coding standards](CODING_STANDARDS.md), "Stored data survives the user's edits"]
 - Only the callers that ADR 0040 lists copy a model without the model check. [[ADR 0040](docs/adr/0040-a-trusted-copy-of-a-model-skips-the-per-element-checks.md), `tests/unit/test_model_trusted_copy.py`]
@@ -45,14 +45,14 @@ Process guides: [track issues](.agents/skills/track-issues/SKILL.md), [review a 
 ## Evidence
 
 - Every expected value of a test has a source outside our code. [[Coding standards](CODING_STANDARDS.md), "Every expected value has an outside source"]
-- Where RuneLite and a client disagree, the client wins. [[Model format references](docs/research/model-formats.md), "Reference sources"]
+- Where RuneLite and a client disagree, the client wins. Read the model format references before you decide how a model field behaves. [[Model format references](docs/research/model-formats.md), "Reference sources"]
 - A claim that is not checked is marked in the code and has an entry in [the open questions](docs/open-questions.md) with what would settle it. [`tests/unit/test_docs_open_questions.py`]
 - A choice that the inputs do not decide is the owner's. Report it, do not fill it in. [[Coding standards](CODING_STANDARDS.md), "Choices the inputs do not decide are the user's"]
-- Before you read `gamepack-149.jar` with `javap`, run `uv run scripts/lookup-client.py <name>` and follow [name a client symbol](.agents/skills/name-client-symbol/SKILL.md). For each placeholder that a session names, add a row with a link to its evidence in [client-names.tsv](docs/research/client-names.tsv). [[Named client source](scripts/named-client/README.md)]
+- Before you read `gamepack-149.jar` with `javap`, run `uv run scripts/lookup-client.py <name>` and follow [name a client symbol](.agents/skills/name-client-symbol/SKILL.md). For each placeholder that a session names, add a row with a link to its evidence in [client-names.tsv](docs/research/client-names.tsv). The source folder comes from `scripts/named-client/build.sh`. [[Named client source](scripts/named-client/README.md)]
 
 ## Tests
 
-- Start with one test file, then the unit suite. Run only the Blender test files of the area you changed. The push hook runs the whole Blender suite. [[Tests](docs/agent-reference.md#tests), `prek.toml`]
+- Start with one test file, then the unit suite. Run only the Blender test files of the area you changed. The push hook runs the whole Blender suite when the push changes a file that the tests read. [[Tests](docs/agent-reference.md#tests), `prek.toml`]
 - A test that needs the cache carries the marker `needs_snapshot_430`. `RSPS_REQUIRE_CACHE=1` makes its skip a failure. [`tests/conftest.py`, `scripts/pinned_cache.py`]
 - Do not repeat a green check when nothing that it reads has changed. [[the Scim.GG comparison](docs/research/scimgg-comparison.md), "Where sessions lose time here"]
 

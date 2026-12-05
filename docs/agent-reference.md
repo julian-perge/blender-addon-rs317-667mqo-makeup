@@ -109,7 +109,7 @@ Keep Blender layer names `RSPRI`, `RSTSKIN` and `VSKIN1:` to `VSKIN3:` stable. S
 
 ### Lights of the client
 
-The fixed lights are named constants: `PLAYER_LIGHTING` in `formats/lighting.py`, `WIDGET_LIGHTING` in `formats/chathead.py`, `MADE_RIG_LIGHTING` in `blender/npc_collection.py`, and the `LIGHT_DIRECTION` of `formats/item_model.py`, `formats/npc_definition.py` and `formats/spot_effect.py`. The ambient and the contrast of an item, an NPC, a spot effect and a loc come from its definition.
+The fixed lights are named constants: `PLAYER_LIGHTING` in `formats/lighting.py`, `WIDGET_LIGHTING` in `formats/chathead.py`, `MADE_RIG_LIGHTING` in `blender/npc_collection.py`, and the `LIGHT_DIRECTION` of `formats/item_model.py`, `formats/npc_definition.py` and `formats/spot_effect.py`. The loc light of `formats/region_loc_light.py` has no constant: it writes the direction (-50, -10, -50) as numbers in `loc_light`. The ambient and the contrast of an item, an NPC, a spot effect and a loc come from its definition.
 
 ## Evidence
 
