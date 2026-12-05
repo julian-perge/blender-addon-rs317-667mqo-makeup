@@ -43,6 +43,15 @@ hooks = [
         pass_filenames = false,
         types = ["python"],
     },
+    # A commit that changes only Markdown runs no Python hook, so this hook runs the tests of the docs for it.
+    {
+        id = "docs-tests",
+        name = "Doc tests",
+        entry = "uv run pytest -q -k test_docs_",
+        language = "system",
+        pass_filenames = false,
+        types = ["markdown"],
+    },
     # The Blender tests take minutes, so they run only before a push, and only when the push changes a file that they
     # read. A Blender test that starts to read another file outside src/ and tests/ must add that file to this list.
     {
