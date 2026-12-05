@@ -36,7 +36,7 @@ This file is the entry to the architecture docs of the extension. It states the 
 | The glTF export | `blender/export_gltf.py`, with its checks that need no Blender in `formats/attribute_list.py` and `formats/repeated_faces.py` | [ADR 0026](../adr/0026-the-gltf-page-draws-the-baked-client-light.md), [ADR 0028](../adr/0028-the-gltf-export-draws-a-named-colour-attribute.md) |
 | A new operator or panel | A module of `blender/` with the prefix of its feature. Add the class to the `classes` tuple of the module, and a new module to `classes` in `blender/__init__.py` | [Run Blender tests](../../.agents/skills/run-blender-tests/SKILL.md) |
 | A preference | `blender/preferences.py`. A function of `blender/scripting.py` takes the same value as an argument | [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md) |
-| What a script of another repo may call | `blender/scripting.py` | [Scripted use](../scripted-use.md), [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md) |
+| What a script of another repo may call | `blender/scripting.py` | [Scripting](scripting.md), [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md) |
 | A table that ships with the extension | A JSON file in `data/`, loaded by one module of `formats/` or `animation/`. A `scripts/generate-*.py` script writes it. The palette `data/revision149-palette.json` is the exception: `docs/research/osrs-focus/extract_palette.py` writes `revision149-palette.json` beside itself, and the file in `data/` is a copy of that file. `tests/unit/test_cache_profile.py` holds the copy in `data/` equal to the copy in `tests/fixtures/appearance/` | The docstring of the module that loads it |
 | A game value that a painter or the weighter edits | `blender/painter.py` for render priorities and face skins, `blender/weighter.py` for vertex skins | [ADR 0016](../adr/0016-painters-and-the-weighter-write-layers-through-rs-layers.md) |
 
@@ -157,4 +157,4 @@ A test reads this table: a row whose doc is a link must lead to a file with the 
 | npcs-and-effects | NPCs, chatheads and spot effects | `docs/architecture/npcs-and-effects.md`, not written yet |
 | animation | Frames, frame maps, clips and shape keys | `docs/architecture/animation.md`, not written yet |
 | export | The game formats and glTF | [`docs/architecture/export.md`](export.md) |
-| scripting | `blender/scripting.py`, the one entry for scripts of other repos | `docs/architecture/scripting.md`, not written yet |
+| scripting | `blender/scripting.py`, the one entry for scripts of other repos | [`docs/architecture/scripting.md`](scripting.md) |
