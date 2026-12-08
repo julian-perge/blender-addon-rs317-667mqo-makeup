@@ -317,6 +317,94 @@ def test_the_facts_refuse_a_scene_with_no_camera_a_joint_that_the_rig_lacks_and_
     assert the_scene().frame_current == 5
 
 
+def sphere_head_actor(place: tuple[float, float, float], scale: float) -> bpy.types.Collection:
+    """An actor whose head is a sphere of radius 12 on the joint head, under a rig at a place with a scale."""
+    collection = hand_made_actor()
+    old = collection.objects["Actor head"]
+    bpy.data.objects.remove(old)
+    mesh = bpy.data.meshes.new("Actor head")
+    made = bmesh.new()
+    bmesh.ops.create_uvsphere(made, u_segments=16, v_segments=8, radius=12.0)
+    made.to_mesh(mesh)
+    made.free()
+    head = bpy.data.objects.new("Actor head", mesh)
+    collection.objects.link(head)
+    head.vertex_groups.new(name="head").add(list(range(len(mesh.vertices))), 1.0, "REPLACE")
+    rig = collection.objects["Actor_rig"]
+    head.parent = rig
+    rig.location = place
+    rig.scale = (scale, scale, scale)
+    return collection
+
+
+@pytest.mark.parametrize(
+    ("place", "scale", "distance"),
+    [
+        ((30000.0, 20000.0, 55.0), 1.0, 300.0),
+        ((80000.0, 60000.0, 55.0), 1.0, 400.0),
+        ((300.0, 200.0, 0.55), 0.01, 4.0),
+        ((3000.0, 2000.0, 0.55), 0.01, 6.0),
+    ],
+)
+def test_a_head_far_from_the_world_origin_or_under_a_scaled_rig_does_not_cover_itself(place, scale, distance):
+    actor = sphere_head_actor(place, scale)
+    add_camera((place[0], place[1] - distance, place[2]))
+
+    seen = scripting.visible_share(actor, 1, samples=SAMPLES)
+
+    # Nothing else is in the scene, so every ray that meets the head sees it.
+    assert seen.samples > 400
+    assert (seen.in_frame, seen.visible, seen.share, seen.covered_by) == (seen.samples, seen.samples, 1.0, ())
+
+
+def test_a_wall_in_front_of_a_head_far_from_the_world_origin_still_covers_it():
+    actor = sphere_head_actor((30000.0, 20000.0, 55.0), 1.0)
+    add_camera((30000.0, 19700.0, 55.0))
+    rectangle("Wall", (30000.0, 30500.0), (-500.0, 500.0), y=19950.0)
+
+    seen = scripting.visible_share(actor, 1, samples=SAMPLES)
+
+    # The wall ends on the view axis, and the sphere is as wide to the left of the axis as to the right.
+    assert seen.share == 0.5
+    assert seen.covered_by == (("Wall", seen.samples // 2),)
+
+
+def test_a_keyed_camera_is_read_at_the_frame_of_the_call():
+    actor = hand_made_actor()
+    camera = add_camera()
+    camera.keyframe_insert("location", frame=1)
+    camera.location.x = 10.0
+    camera.keyframe_insert("location", frame=2)
+
+    first = scripting.frame_box(actor, 1)
+    second = scripting.frame_box(actor, 2)
+
+    # On frame 2 the camera is 10 units to the right, so the middle of the head is on the left frame edge.
+    assert first is not None and second is not None
+    assert (first.left, first.right) == pytest.approx((0.45, 0.55), abs=1e-6)
+    assert (second.left, second.right, second.in_frame) == pytest.approx((-0.05, 0.05, 0.5), abs=1e-6)
+    assert scripting.visible_share(actor, 2, samples=SAMPLES).share == 0.5
+
+
+def test_an_actor_with_a_mesh_object_that_is_not_in_the_evaluated_scene_is_refused():
+    actor = hand_made_actor()
+    add_camera()
+    head = actor.objects["Actor head"]
+    head.hide_viewport = True
+    with pytest.raises(ValueError, match="Actor head.*not in the scene"):
+        scripting.visible_share(actor, 1)
+    with pytest.raises(ValueError, match="Actor head.*not in the scene"):
+        scripting.frame_box(actor, 1)
+    head.hide_viewport = False
+    layer = bpy.context.view_layer
+    assert layer is not None
+    layer.layer_collection.children["Actor"].exclude = True
+    with pytest.raises(ValueError, match="not in the scene"):
+        scripting.visible_share(actor, 1)
+    with pytest.raises(ValueError, match="not in the scene"):
+        scripting.frame_box(actor, 1, joint="head")
+
+
 def corners_in_the_picture(camera: bpy.types.Object, obj: bpy.types.Object) -> list[tuple[float, float]]:
     """The corners of a mesh object as fractions of the frame from its left and top edges, from Blender's own
     world_to_camera_view, which counts y from the bottom edge."""

@@ -677,7 +677,8 @@ def visible_share(
     the scene that the rays meet.
 
     It refuses a scene with no camera, a joint that the rig lacks, an actor with no rig or two rigs when a joint is
-    named, and fewer than 1 sample, before any change."""
+    named, and fewer than 1 sample, before any change. After it set the frame, it refuses an actor with a mesh object
+    that is not in the evaluated scene: one that is hidden in the viewport or in an excluded collection."""
     return scene_facts.visible_share(_actor_collection(actor), frame, joint, samples)
 
 
@@ -700,7 +701,8 @@ def frame_box(
     The box holds every face of the mesh objects that are not hidden in renders, also a face that something covers.
     The part of a face nearer than the clip start of the camera is cut off. It returns None when no face is in front
     of the clip start. It refuses a scene with no camera, a joint that the rig lacks, an actor with no rig or two rigs
-    when a joint is named, and a band that ends above its start, before any change."""
+    when a joint is named, and a band that ends above its start, before any change. After it set the frame, it refuses
+    an actor with a mesh object that is not in the evaluated scene, as `visible_share` does."""
     return scene_facts.frame_box(_actor_collection(actor), frame, joint, band)
 
 

@@ -228,7 +228,9 @@ scripting.bake_clip(man, CACHE, scripting.chat_clip("chatneu1"), start=0)
 - **No scenery animation, no texture animation, no level above 0 and no bridges.** A region shows its level 0 as still scenery. Under a bridge the user sees the level 0 ground and not the bridge, and the report of the import names the bridge tiles.
 - **No scenery of a neighbour region.** Each region of `import_regions` is imported on its own. Only the placements of a region write its loc shadows, so a terrain corner at the edge of a region is lighter than in the client where a loc of the next region stands next to it.
 - **A scene fact reads every drawn face as opaque.** A face with a face alpha, a texture with clear texels or a fade covers what is behind it. An object that is hidden in the viewport is not in the scene that the rays meet, and a collection that is hidden in renders still covers.
-- **A visible share is a count of rays.** With 24 rays for each axis it changes in steps of about 1 / 300 for a round head, and a face thinner than the distance between two rays can be missed.
+- **A visible share is a count of rays.** With 24 rays for each axis it changes in steps of one ray, and a face thinner than the distance between two rays can be missed.
+- **A scene fact does not read the clip end of the camera.** A face beyond it still covers and still gives samples.
+- **A scene fact refuses an actor that is not in the evaluated scene.** A mesh object of the actor that is hidden in the viewport, or in a collection that is excluded from the view layer, raises a ValueError.
 - **Travel does not turn the actor.** `key_travel` keys the location of the rig only, so the script sets `rotation_euler.z` itself.
 - **Paint order is for players only.** NPCs, chatheads and spot effects get no `RS Paint Order` modifier, so their faces can flicker in a renderer with a depth test.
 - **Duplicate Player and Update drop the paint order.** The script calls `paint_in_client_order` again on the new player.

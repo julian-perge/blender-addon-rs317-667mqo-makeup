@@ -24,7 +24,7 @@ In `blender/scripting.py`:
 
 1. Each function sets the scene to `frame` and reads the evaluated scene, so a clip, travel, a keyed camera and the paint order modifier (ADR 0039) count.
 2. The faces of a joint are the faces whose vertices all have their heaviest vertex group on the joint bone or on a label bone directly under it. `joint=None` takes every face of the mesh objects of the actor.
-3. `visible_share` lays `samples` by `samples` rays over the box of the joint's faces in the picture. `samples` counts the rays that meet such a face. `in_frame` counts those inside the frame. `visible` counts those inside the frame on which no drawn face of the scene is nearer than the joint's face. `share` is `visible / samples`, and 0 with no sample. `covered_by` gives, for each object that covers a sample, its name and the number of samples, most first.
+3. `visible_share` lays `samples` by `samples` rays over the box of the joint's faces in the picture. `samples` counts the rays that meet such a face. `in_frame` counts those inside the frame. `visible` counts those inside the frame whose first drawn face of the scene is a face of the joint, or is not nearer than the joint's face. `share` is `visible / samples`, and 0 with no sample. `covered_by` gives, for each object that covers a sample, its name and the number of samples, most first.
 4. A face is drawn when its object is not hidden in renders, when it is at or behind the clip start of the camera, and when the camera sees its front or its material has no backface culling. A face of the joint that is not drawn gives no sample.
 5. `frame_box` gives `left`, `top`, `right` and `bottom` of the box of the faces, as fractions of the frame width from its left edge and of the frame height from its top edge. A value below 0 or above 1 is outside the frame. `in_frame` is the share of the box area inside the frame. `band` is a pair of fractions of the frame height from the top, and `in_band` is the share of the box area inside the frame and between them. With no band it is None. The part of a face nearer than the clip start is cut off first. With no face in front of the clip start the result is None.
 6. `camera_enclosures` casts 26 rays from the camera place: the directions whose x, y and z are each -1, 0 or 1, without the zero vector. For each mesh object whose back face is the first face of an object not hidden in renders on at least one ray, it gives the name and the share of the 26 rays, largest first.
@@ -32,11 +32,11 @@ In `blender/scripting.py`:
 
 ## Refusals
 
-Before any change: a scene with no camera, a joint that the rig lacks (the message lists the joints), an actor with no rig or two rigs when a joint is named, fewer than 1 sample, and a band that ends above its start. A ray that passes 256 faces that are not drawn is refused too, because its answer would be a guess.
+Before any change: a scene with no camera, a joint that the rig lacks (the message lists the joints), an actor with no rig or two rigs when a joint is named, fewer than 1 sample, and a band that ends above its start. A ray that passes 256 faces that are not drawn is refused too, because its answer would be a guess. After the scene is set to the frame: an actor with a mesh object that is not in the evaluated scene (hidden in the viewport, or in a collection that is excluded from the view layer), because its data would be read with no animation.
 
 ## Out of scope
 
-Face alpha, textures with transparent texels and fade materials: such a face covers as an opaque face. Objects hidden in the viewport, and collections hidden in renders. The depth of field. A verdict or a threshold.
+Face alpha, textures with transparent texels and fade materials: such a face covers as an opaque face. Covering objects hidden in the viewport, and collections hidden in renders. The clip end of the camera. The depth of field. A verdict or a threshold.
 
 ## Tests
 

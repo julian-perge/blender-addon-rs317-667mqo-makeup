@@ -14,6 +14,7 @@ ENCLOSURE_DIRECTIONS = tuple(
     Vector((x, y, z)).normalized() for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) != (0, 0, 0)
 )
 MAX_SKIPS = 256
+FLOAT_STEPS = 8 * 2.0**-23
 
 
 @dataclass(frozen=True)
@@ -158,12 +159,23 @@ def _rig(collection: bpy.types.Collection) -> bpy.types.Object:
     return rigs[0]
 
 
-def _faces(
-    collection: bpy.types.Collection, depsgraph: bpy.types.Depsgraph, bones: set[str] | None
-) -> list[tuple[list[Vector], bool]]:
-    faces: list[tuple[list[Vector], bool]] = []
+@dataclass(frozen=True)
+class _Face:
+    name: str
+    index: int
+    corners: list[Vector]
+    culled: bool
+
+
+def _faces(collection: bpy.types.Collection, depsgraph: bpy.types.Depsgraph, bones: set[str] | None) -> list[_Face]:
+    faces: list[_Face] = []
     for obj in _meshes(collection):
         evaluated = obj.evaluated_get(depsgraph)
+        if not evaluated.is_evaluated:
+            raise ValueError(
+                f"{obj.name} of {collection.name} is not in the scene that the camera sees: it is hidden in the "
+                "viewport, or its collection is excluded from the view layer"
+            )
         if evaluated.hide_render:
             continue
         mesh = evaluated.data
@@ -187,7 +199,7 @@ def _faces(
             if flipped:
                 corners.reverse()
             culled = polygon.material_index < len(culls) and culls[polygon.material_index]
-            faces.append((corners, culled))
+            faces.append(_Face(obj.name, polygon.index, corners, culled))
     return faces
 
 
@@ -207,7 +219,7 @@ def _is_drawn(obj: bpy.types.Object, depsgraph: bpy.types.Depsgraph, index: int,
 
 def _first_hit(
     scene: bpy.types.Scene, depsgraph: bpy.types.Depsgraph, start: Vector, direction: Vector, culling: bool
-) -> tuple[str, float, bool] | None:
+) -> tuple[str, float, bool, int] | None:
     travelled = 0.0
     for _ in range(MAX_SKIPS):
         hit, location, normal, index, obj, _matrix = scene.ray_cast(depsgraph, start, direction)
@@ -216,7 +228,7 @@ def _first_hit(
         distance = travelled + (location - start).length
         back = normal.dot(direction) > 0
         if _is_drawn(obj, depsgraph, index, back and culling):
-            return obj.name, distance, back
+            return obj.name, distance, back, index
         step = max(1e-4, distance * 1e-5)
         travelled = distance + step
         start = location + direction * step
@@ -231,9 +243,11 @@ def visible_share(collection: bpy.types.Collection, frame: int, joint: str | Non
         raise ValueError(f"{samples} samples for each axis cannot measure a share. Give at least 1")
     depsgraph = _at_frame(scene, frame)
     view = _View(scene)
-    drawn = [
-        corners for corners, culled in _faces(collection, depsgraph, bones) if not culled or view.faces_camera(corners)
+    faces = [
+        face for face in _faces(collection, depsgraph, bones) if not face.culled or view.faces_camera(face.corners)
     ]
+    own = {(face.name, face.index) for face in faces}
+    drawn = [face.corners for face in faces]
     places = [view.picture(point) for corners in drawn for point in view.clipped(corners)]
     if not places:
         return Visibility(0, 0, 0, 0.0, ())
@@ -260,12 +274,17 @@ def visible_share(collection: bpy.types.Collection, frame: int, joint: str | Non
                 continue
             in_frame += 1
             first = _first_hit(scene, depsgraph, origin, direction, culling=True)
-            if first is None or first[1] >= distance - max(1e-5, distance * 1e-5):
+            if first is None or (first[0], first[3]) in own or first[1] >= distance - _margin(origin, distance):
                 visible += 1
             else:
                 covered[first[0]] = covered.get(first[0], 0) + 1
     by_count = tuple(sorted(covered.items(), key=lambda item: (-item[1], item[0])))
     return Visibility(met, in_frame, visible, visible / met if met else 0.0, by_count)
+
+
+def _margin(origin: Vector, distance: float) -> float:
+    reach = max(abs(origin.x), abs(origin.y), abs(origin.z)) + distance
+    return max(1e-5, distance * 1e-5, reach * FLOAT_STEPS)
 
 
 def _overlap(low: float, high: float, start: float, end: float) -> float:
@@ -283,9 +302,7 @@ def frame_box(
     depsgraph = _at_frame(scene, frame)
     view = _View(scene)
     places = [
-        view.picture(point)
-        for corners, _culled in _faces(collection, depsgraph, bones)
-        for point in view.clipped(corners)
+        view.picture(point) for face in _faces(collection, depsgraph, bones) for point in view.clipped(face.corners)
     ]
     if not places:
         return None
