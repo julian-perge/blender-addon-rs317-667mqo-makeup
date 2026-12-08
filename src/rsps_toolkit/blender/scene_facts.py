@@ -221,6 +221,8 @@ def _first_hit(
     scene: bpy.types.Scene, depsgraph: bpy.types.Depsgraph, start: Vector, direction: Vector, culling: bool
 ) -> tuple[str, float, bool, int] | None:
     travelled = 0.0
+    skipped: tuple[str, int] | None = None
+    step = 0.0
     for _ in range(MAX_SKIPS):
         hit, location, normal, index, obj, _matrix = scene.ray_cast(depsgraph, start, direction)
         if not hit:
@@ -229,7 +231,11 @@ def _first_hit(
         back = normal.dot(direction) > 0
         if _is_drawn(obj, depsgraph, index, back and culling):
             return obj.name, distance, back, index
-        step = max(1e-4, distance * 1e-5)
+        if skipped == (obj.name, index):
+            step *= 2
+        else:
+            step = max(1e-4, distance * 1e-5, max(abs(location.x), abs(location.y), abs(location.z)) * FLOAT_STEPS)
+        skipped = (obj.name, index)
         travelled = distance + step
         start = location + direction * step
     raise ValueError(f"A ray passed {MAX_SKIPS} faces that are not drawn and met no end")

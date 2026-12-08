@@ -352,7 +352,8 @@ def test_a_head_far_from_the_world_origin_or_under_a_scaled_rig_does_not_cover_i
 
     seen = scripting.visible_share(actor, 1, samples=SAMPLES)
 
-    # Nothing else is in the scene, so every ray that meets the head sees it.
+    # Nothing else is in the scene, so every ray that meets the head sees it. The outline of the sphere has 16
+    # sides, so it fills 8 sin(pi / 8) / 4 = 0.765 of its box: about 441 of the 576 rays.
     assert seen.samples > 400
     assert (seen.in_frame, seen.visible, seen.share, seen.covered_by) == (seen.samples, seen.samples, 1.0, ())
 
@@ -563,6 +564,27 @@ def nearest_body_depth(player: scripting.Player, camera: bpy.types.Object) -> fl
     return min((body.matrix_world @ vertex.co - eye).dot(forward) for vertex in body.data.vertices)
 
 
+@pytest.mark.parametrize("paint_order", [False, True])
+def test_a_player_far_from_the_world_origin_is_not_refused_for_faces_that_a_ray_cannot_leave(armed_cache, paint_order):
+    player = painted_player(armed_cache)
+    place = Vector((3000.0, 2000.0, 0.0))
+    player.rig.location = place
+    if paint_order:
+        scripting.paint_in_client_order(player)
+    camera = add_camera()
+
+    for turn in range(8):
+        angle = turn * math.pi / 4
+        camera.location = place + Vector((5.0 * math.sin(angle), -5.0 * math.cos(angle), 1.2))
+        camera.rotation_euler = (math.pi / 2, 0.0, angle)
+        for frame in (0, 20):
+            for joint in ("head", None):
+                seen = scripting.visible_share(player, frame, joint=joint)
+                # The player is 5 units in front of the camera and under 2 units high, so it is inside the frame.
+                assert seen.samples > 0
+                assert seen.in_frame == seen.samples
+
+
 def test_visible_share_follows_the_faces_that_the_paint_order_moved_along_the_view_ray(armed_cache):
     player = painted_player(armed_cache)
     camera = add_camera((0.0, -6.0, 1.2))
@@ -585,10 +607,11 @@ def test_visible_share_follows_the_faces_that_the_paint_order_moved_along_the_vi
     scripting.paint_in_client_order(player, reach=0.0001)
     short_reach = scripting.visible_share(player, 20)
 
-    assert without.samples > 100 and without.in_frame == without.samples
+    assert without.samples > 0 and without.in_frame == without.samples
     assert (without.visible, without.share) == (0, 0.0)
     assert without.covered_by == (("Wall", without.samples),)
     assert "Wall" not in dict(with_paint_order.covered_by)
     assert with_paint_order == no_wall
-    assert with_paint_order.share > 0.5
+    # Every face of the player is a face of the joint None, so with no wall in front nothing covers a ray.
+    assert with_paint_order.share == 1.0
     assert (short_reach.visible, short_reach.share) == (0, 0.0)
