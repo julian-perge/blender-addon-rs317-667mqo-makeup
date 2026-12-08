@@ -1,12 +1,12 @@
 # Scripting
 
-This file is the subsystem doc of scripting in the [architecture index](README.md): the one module that a script of another repo calls to build a scene in headless Blender. Its spec is [spec 170](../../spec/170-scripted-use.md). The calls build regions, players, NPCs, items, spot effects, chatheads, clips and travel. The other subsystem docs describe what each call builds.
+This file is the subsystem doc of scripting in the [architecture index](README.md): the one module that a script of another repo calls to build a scene in headless Blender. Its spec is [spec 170](../../spec/170-scripted-use.md). The calls build regions, players, NPCs, items, spot effects, chatheads, clips and travel, and three calls report scene facts: what the camera sees of an actor on one frame ([spec 241](../../spec/241-scene-facts.md)). The other subsystem docs describe what each call builds.
 
 ## What it does now
 
 A script runs in headless Blender, puts `src/` of this repo on `sys.path` and imports `rsps_toolkit.blender.scripting`. The add-on does not have to be enabled. Every input is an argument: the cache folder, the brightness and each choice of the scene. No function reads a preference or a property of the panel, and none registers a class.
 
-A function that builds something returns what it made: `Regions`, `Player`, `Npc`, `SpotEffect`, `Chathead`, an item object or an NLA strip. The other functions return what they set up: `attach_to_joint` gives its Child Of constraint, `paint_in_client_order` the objects that it changed, `key_travel` the frame of the last point, and `chat_clip` the id of a sequence. The script places, scales and renders the result itself. Everything is in game units, so one tile is 128 Blender units.
+A function that builds something returns what it made: `Regions`, `Player`, `Npc`, `SpotEffect`, `Chathead`, an item object or an NLA strip. The other functions return what they set up: `attach_to_joint` gives its Child Of constraint, `paint_in_client_order` the objects that it changed, `key_travel` the frame of the last point, and `chat_clip` the id of a sequence. The scene facts return numbers and no verdict: `visible_share` gives a `Visibility`, `frame_box` a `FrameBox` or None, and `camera_enclosures` a tuple of `Enclosure`. The script places, scales and renders the result itself. Everything is in game units, so one tile is 128 Blender units.
 
 The functions call the same lower functions as the operators and the panel. A region import is `region_import.import_region`, a player is built from a plain `Look` with the rules of the panel, and a clip is baked as the Bake Clip button bakes it. The frame rate and the frame range of the scene stay as they are, unless the script asks.
 
@@ -15,6 +15,7 @@ The functions call the same lower functions as the operators and the panel. A re
 | File | Role |
 | --- | --- |
 | `blender/scripting.py` | Holds every function and result type that a script calls. It reads no preference. |
+| `blender/scene_facts.py` | Computes the scene facts with rays against the evaluated scene, and defines their result types, which `blender/scripting.py` gives to the script. |
 
 The module leans on modules of the other subsystems, among them `blender/region_import.py`, `blender/region_files.py` and `formats/region.py` (regions), `formats/appearance_look.py`, `blender/appearance_collection.py` and `blender/appearance_paint_order.py` (players), `blender/npc_collection.py`, `formats/chathead.py` and `formats/spot_effect.py` (npcs-and-effects), `blender/appearance_clip.py`, `animation/clip.py` and `formats/travel.py` (animation), and `formats/js5.py` (cache). The calls below show one example of each function.
 
@@ -148,6 +149,29 @@ scripting.paint_in_client_order(player, attached=[waterskin])  # after the playe
 - Duplicate Player and Update rebuild a player without the modifier. Call the function again on the new player.
 - NPCs, chatheads and spot effects do not get it yet.
 
+### Scene facts
+
+```python
+seen = scripting.visible_share(player, 40)  # the head of the player on frame 40
+seen.share, seen.samples, seen.in_frame, seen.visible  # the share is visible / samples
+seen.covered_by  # the objects in front with their samples, such as (("Hero Shield", 115), ("Hero", 64))
+whole = scripting.visible_share(player, 40, joint=None)  # every face of the player
+box = scripting.frame_box(player, 40, band=(0.7, 1.0))  # the band is the lowest 30 % of the frame
+box.left, box.top, box.right, box.bottom, box.in_frame, box.in_band
+head = scripting.frame_box(player, 40, joint="head")
+for enclosure in scripting.camera_enclosures(40):
+    enclosure.name, enclosure.share  # a closed mesh around the camera has the share 1.0
+```
+
+- The three calls need the camera of the scene and no render, and each sets the scene to its frame ([ADR 0042](../adr/0042-scene-facts-cast-rays-at-the-evaluated-scene-and-give-numbers.md)). They give numbers. The script sets each threshold itself.
+- `actor` is a `Player`, an `Npc` or a collection that holds the rig and the mesh objects, such as `bpy.data.collections["Hero"]` in a saved file. An object on a joint (`attach_to_joint`) is not in that collection, so it can cover the actor and is not a part of it.
+- `visible_share` sends 24 by 24 rays through the box of the joint's faces in the picture. `samples` counts the rays that meet such a face, `in_frame` those inside the frame, and `visible` those inside the frame with no drawn face of the scene in front. `share` is `visible / samples`, so the part outside the frame counts as not seen. `covered_by` names each object in front, also another part of the same actor, such as a shield.
+- The faces of a joint are those whose vertices are all on the joint bone or on a label bone directly under it. The joint of a worn weapon or shield is the hand that holds it.
+- The rays meet the evaluated scene, so the faces that `paint_in_client_order` moved are where the renderer draws them. Call the facts after it.
+- A face covers when its object is not hidden in renders, when it is not nearer than the clip start of the camera, and when the camera sees its front or its material has no backface culling.
+- `frame_box` counts from the left and the top edge of the frame: `left` below 0 is left of the frame, and `bottom` above 1 is below it. `in_frame` is the share of the box area inside the frame, and `in_band` the share inside the frame and inside the band. The box holds covered faces too. It is None when no face is in front of the clip start.
+- `camera_enclosures` sends 26 rays from the camera place, along the directions whose x, y and z are each -1, 0 or 1. It names each object whose back face is the first face on a ray, with the share of the rays. A wall with one side that the camera sees from behind gets a small share too.
+
 ### Spot effects
 
 ```python
@@ -183,6 +207,7 @@ scripting.bake_clip(man, CACHE, scripting.chat_clip("chatneu1"), start=0)
 4. An item is lit as the client lights an inventory model: `64 + ambient`, `768 + contrast` and the direction `-50, -10, -50` (`item_model.item_lighting`, from `iz.p` of the revision 149 client; [ADR 0032](../adr/0032-an-item-is-lit-with-the-item-light-of-the-client.md)).
 5. A chathead is lit with the widget light `(64, 768, -50, -10, -50)` (`chathead.WIDGET_LIGHTING`, [ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md)). By default the rig is for the frame map of chatneu1 (588), which the human chat clips share: frame map 82 ([ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md)). No client line or second reader in the repo shows the number 82.
 6. A spot effect plays its sequence once from `start`. A spot effect with no sequence shows on the frame `start` only, as the client ends it on the next tick (`ap.fb` of the revision 149 client, [ADR 0037](../adr/0037-a-spot-effect-is-an-npc-collection-that-plays-its-sequence-once.md)).
+7. A scene fact reads the evaluated scene on the frame of the call with rays, and gives numbers with no verdict. A face covers when its object is not hidden in renders, when it is not nearer than the clip start, and when the camera sees its front or its material has no backface culling ([ADR 0042](../adr/0042-scene-facts-cast-rays-at-the-evaluated-scene-and-give-numbers.md)).
 
 ## Decisions in force
 
@@ -196,11 +221,16 @@ scripting.bake_clip(man, CACHE, scripting.chat_clip("chatneu1"), start=0)
 - [ADR 0037](../adr/0037-a-spot-effect-is-an-npc-collection-that-plays-its-sequence-once.md): a spot effect is an NPC collection that plays its sequence once.
 - [ADR 0038](../adr/0038-a-chathead-is-an-npc-collection-lit-with-the-widget-light.md): a chathead is an NPC collection lit with the widget light.
 - [ADR 0039](../adr/0039-a-scripted-player-paints-in-the-client-order-by-moving-each-face-along-its-view-ray.md): a scripted player paints in the client order by moving each face along its view ray.
+- [ADR 0042](../adr/0042-scene-facts-cast-rays-at-the-evaluated-scene-and-give-numbers.md): scene facts cast rays at the evaluated scene and give numbers.
 
 ## Known limitations
 
 - **No scenery animation, no texture animation, no level above 0 and no bridges.** A region shows its level 0 as still scenery. Under a bridge the user sees the level 0 ground and not the bridge, and the report of the import names the bridge tiles.
 - **No scenery of a neighbour region.** Each region of `import_regions` is imported on its own. Only the placements of a region write its loc shadows, so a terrain corner at the edge of a region is lighter than in the client where a loc of the next region stands next to it.
+- **A scene fact reads every drawn face as opaque.** A face with a face alpha, a texture with clear texels or a fade covers what is behind it. An object that is hidden in the viewport is not in the scene that the rays meet, and a collection that is hidden in renders still covers.
+- **A visible share is a count of rays.** With 24 rays for each axis it changes in steps of one ray, and a face thinner than the distance between two rays can be missed.
+- **A scene fact does not read the clip end of the camera.** A face beyond it still covers and still gives samples.
+- **A scene fact refuses an actor that is not in the evaluated scene.** A mesh object of the actor that is hidden in the viewport, or in a collection that is excluded from the view layer, raises a ValueError.
 - **Travel does not turn the actor.** `key_travel` keys the location of the rig only, so the script sets `rotation_euler.z` itself.
 - **Paint order is for players only.** NPCs, chatheads and spot effects get no `RS Paint Order` modifier, so their faces can flicker in a renderer with a depth test.
 - **Duplicate Player and Update drop the paint order.** The script calls `paint_in_client_order` again on the new player.

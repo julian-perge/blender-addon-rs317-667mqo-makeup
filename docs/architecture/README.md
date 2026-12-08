@@ -37,6 +37,7 @@ This file is the entry to the architecture docs of the extension. It states the 
 | A new operator or panel | A module of `blender/` with the prefix of its feature. Add the class to the `classes` tuple of the module, and a new module to `classes` in `blender/__init__.py` | [Run Blender tests](../../.agents/skills/run-blender-tests/SKILL.md) |
 | A preference | `blender/preferences.py`. A function of `blender/scripting.py` takes the same value as an argument | [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md) |
 | What a script of another repo may call | `blender/scripting.py` | [Scripting](scripting.md), [ADR 0031](../adr/0031-scripts-call-one-module-that-reads-no-preference.md) |
+| What a scene fact measures | `blender/scene_facts.py`, with the function that a script calls in `blender/scripting.py` | [Scripting](scripting.md), [ADR 0042](../adr/0042-scene-facts-cast-rays-at-the-evaluated-scene-and-give-numbers.md) |
 | A table that ships with the extension | A JSON file in `data/`, loaded by one module of `formats/` or `animation/`. A `scripts/generate-*.py` script writes it. The palette `data/revision149-palette.json` is the exception: `docs/research/osrs-focus/extract_palette.py` writes `revision149-palette.json` beside itself, and the file in `data/` is a copy of that file. `tests/unit/test_cache_profile.py` holds the copy in `data/` equal to the copy in `tests/fixtures/appearance/` | The docstring of the module that loads it |
 | A game value that a painter or the weighter edits | `blender/painter.py` for render priorities and face skins, `blender/weighter.py` for vertex skins | [ADR 0016](../adr/0016-painters-and-the-weighter-write-layers-through-rs-layers.md) |
 
@@ -94,7 +95,8 @@ Each row is one Python file under `src/rsps_toolkit/`. The subsystem is one of t
 | `blender/region_terrain.py` | regions | Builds the terrain mesh of a region with the lit colour at each face corner, and gives the Blender point of a tile. |
 | `blender/render_style.py` | package | Holds the Make Render RS Style operator, which sets the render engine, a sun light, a sky world, Freestyle and the viewport shading of the scene. |
 | `blender/rs_layers.py` | models | Reads and writes the game values that a mesh stores: render priorities, face skins, vertex skins, texture triangles, set-aside faces and the item import note. |
-| `blender/scripting.py` | scripting | Holds the functions that a script of another repo calls to build regions, players, NPCs, items, spot effects, chatheads, clips and travel. It reads no preference. |
+| `blender/scene_facts.py` | scripting | Computes the scene facts of one frame with rays against the evaluated scene: the visible share of a joint of an actor, the frame box of an actor and the enclosures of the camera. |
+| `blender/scripting.py` | scripting | Holds the functions that a script of another repo calls to build regions, players, NPCs, items, spot effects, chatheads, clips and travel, and to read the scene facts. It reads no preference. |
 | `blender/texture_triangles.py` | models | Adds, assigns, fits, prunes and checks the texture triangles of a mesh in a BMesh, and rebuilds the UV preview from them. |
 | `blender/ui.py` | package | Draws the Model Exporter and Model Importer sidebar panel, and the notices for a presentation and for an object that an item import made. |
 | `blender/upgrade_materials.py` | models | Holds the Upgrade RS Materials operator, which stores the game values on materials that the PMN tool made and gives their faces texture triangles. |

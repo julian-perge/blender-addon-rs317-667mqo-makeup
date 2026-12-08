@@ -38,9 +38,11 @@ from . import (
     npc_collection,
     region_files,
     region_import,
+    scene_facts,
 )
 from .region_import import RegionReport
 from .region_terrain import TILE_SIZE, tile_position
+from .scene_facts import Enclosure, FrameBox, Visibility
 
 
 @dataclass(frozen=True)
@@ -654,3 +656,68 @@ def chat_clip(name: str) -> int:
     if name not in ids:
         raise ValueError(f"{name!r} is not a chat clip. The chat clips include chathap1, chatneu1 and chatang1")
     return ids[name]
+
+
+def visible_share(
+    actor: "Player | Npc | bpy.types.Collection", frame: int, *, joint: str | None = "head", samples: int = 24
+) -> Visibility:
+    """How much of the faces of a joint of an actor the camera of the scene sees on a frame, such as the head of a
+    player, with no render (ADR 0042). `joint=None` takes every face of the mesh objects of the actor. The call sets the
+    scene to the frame.
+
+    The faces of a joint are those whose vertices are all on the joint bone or on a label bone directly under it.
+    `samples` by `samples` rays go through the box of those faces in the picture. A ray that meets such a face is
+    a sample. It is visible when it is inside the frame and no drawn face of the scene is nearer on it. The result
+    gives the counts, the share `visible / samples` and the objects that cover samples, and no verdict.
+
+    The rays meet the evaluated scene, so the faces that `paint_in_client_order` moved are where the renderer draws
+    them. A face is drawn when its object is not hidden in renders, when it is not nearer than the clip start of the
+    camera, and when the camera sees its front or its material has no backface culling. A face with a face alpha, a
+    texture with clear texels or a fade covers as an opaque face. An object that is hidden in the viewport is not in
+    the scene that the rays meet.
+
+    It refuses a scene with no camera, a joint that the rig lacks, an actor with no rig or two rigs when a joint is
+    named, and fewer than 1 sample, before any change. After it set the frame, it refuses an actor with a mesh object
+    that is not in the evaluated scene: one that is hidden in the viewport or in an excluded collection."""
+    return scene_facts.visible_share(_actor_collection(actor), frame, joint, samples)
+
+
+def frame_box(
+    actor: "Player | Npc | bpy.types.Collection",
+    frame: int,
+    *,
+    joint: str | None = None,
+    band: tuple[float, float] | None = None,
+) -> FrameBox | None:
+    """The box of an actor in the frame of the camera of the scene on a frame, with no render (ADR 0042): its left
+    and right edges as fractions of the frame width from the left edge, and its top and bottom edges as fractions of
+    the frame height from the top edge. A value below 0 or above 1 is outside the frame. `joint` takes the faces
+    of one joint, as `visible_share` does. The call sets the scene to the frame.
+
+    `in_frame` is the share of the box area inside the frame. `band` is a band of rows, as two fractions of the
+    frame height from the top, such as `(0.7, 1.0)` for the lowest 30 % of the frame, and `in_band` is the share of
+    the box area inside the frame and inside the band.
+
+    The box holds every face of the mesh objects that are not hidden in renders, also a face that something covers.
+    The part of a face nearer than the clip start of the camera is cut off. It returns None when no face is in front
+    of the clip start. It refuses a scene with no camera, a joint that the rig lacks, an actor with no rig or two rigs
+    when a joint is named, and a band that ends above its start, before any change. After it set the frame, it refuses
+    an actor with a mesh object that is not in the evaluated scene, as `visible_share` does."""
+    return scene_facts.frame_box(_actor_collection(actor), frame, joint, band)
+
+
+def camera_enclosures(frame: int) -> tuple[Enclosure, ...]:
+    """The mesh objects that the camera of the scene is inside of on a frame, with no render (ADR 0042). The call sets
+    the scene to the frame.
+
+    26 rays leave the camera place: the directions whose x, y and z are each -1, 0 or 1. An object is named when
+    the first face on a ray is a back face of it, with the share of the 26 rays for which that holds, largest first.
+    A closed mesh around the camera has the share 1. An object that is hidden in renders is passed through. A wall
+    with one side, seen from behind, also gets a share, so the caller sets the share that counts as inside.
+
+    It refuses a scene with no camera, before any change."""
+    return scene_facts.camera_enclosures(frame)
+
+
+def _actor_collection(actor: "Player | Npc | bpy.types.Collection") -> bpy.types.Collection:
+    return actor if isinstance(actor, bpy.types.Collection) else actor.collection
