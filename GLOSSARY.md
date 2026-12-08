@@ -340,6 +340,26 @@ _Avoid_: root motion, path
 A Python script that builds a scene through `rsps_toolkit.blender.scripting`, with the add-on not enabled and every input as an argument ([ADR 0031](docs/adr/0031-scripts-call-one-module-that-reads-no-preference.md)).
 _Avoid_: headless mode, API mode
 
+**Actor**:
+A player or an NPC in a scene: one collection with a rig and its mesh objects. Travel moves an actor, and a scene fact measures one.
+_Avoid_: character (the game's word for both), person
+
+**Scene fact**:
+A number that a script reads from the open scene for one frame, with no render: the visible share of a joint of an actor, the frame box of an actor, or an enclosure of the camera. A scene fact is never a verdict ([ADR 0042](docs/adr/0042-scene-facts-cast-rays-at-the-evaluated-scene-and-give-numbers.md)).
+_Avoid_: lint, check, verdict (the calling repo decides what fails)
+
+**Visible share**:
+The share of the faces of a joint, or of a whole actor, that the camera sees on one frame: the rays inside the frame with no drawn face in front, over the rays that meet the faces ([ADR 0042](docs/adr/0042-scene-facts-cast-rays-at-the-evaluated-scene-and-give-numbers.md)).
+_Avoid_: visibility score, occlusion
+
+**Frame box**:
+The box of the faces of an actor in the frame of the camera, as fractions of the frame width from its left edge and of the frame height from its top edge.
+_Avoid_: bounding box (which is in space), screen rectangle
+
+**Enclosure**:
+A mesh object with the share of 26 fixed directions from the camera place whose first face is a back face of it. A closed mesh around the camera has the share 1.
+_Avoid_: inside test, containment
+
 **Recolour**:
 A pair of face colours, one to find and one to show in its place, that an item or identity kit applies to its models. The model file keeps the colour that is found.
 _Avoid_: colour swap, tint

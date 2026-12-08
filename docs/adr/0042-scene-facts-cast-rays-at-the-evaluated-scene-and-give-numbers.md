@@ -1,0 +1,32 @@
+# Scene facts cast rays at the evaluated scene and give numbers, not verdicts
+
+A script of another repo builds a shot with `blender/scripting.py` and renders it. In one short of the calling repo, 16 of the 21 shots that its review failed had one cause: something hid the player, or the frame cut the player. Each was found only in rendered frames. The calling repo asked for facts that a script can read from the built scene before any render ([issue 241](https://github.com/julian-perge/blender-addon-rs317-667mqo-makeup/issues/241)).
+
+## Decision
+
+- **Three functions of `blender/scripting.py` report scene facts for one frame of the open scene:** `visible_share`, `frame_box` and `camera_enclosures` ([spec 241](../../spec/241-scene-facts.md)). The code is in `blender/scene_facts.py`.
+- **A fact is a number, never a verdict.** No function has a threshold or says that a shot fails. The calling repo owns each threshold, because what is acceptable is a choice of its review.
+- **The facts come from rays against the evaluated scene, with no render.** `Scene.ray_cast` meets the meshes after their modifiers, so a player with the paint order ([ADR 0039](0039-a-scripted-player-paints-in-the-client-order-by-moving-each-face-along-its-view-ray.md)) is measured where the depth test of the renderer finds it. A ray costs no GPU. In the prototype of the Spec stage, five facts of one player on one frame of a scene with a region took about 1 second together (9 frames in 9.7 s and in 12.5 s).
+- **Each call names its frame and sets the scene to it.** A fact of "the current frame" would depend on what ran before.
+- **A face is drawn when its object is not hidden in renders, when it is not nearer than the clip start of the camera, and when the camera sees its front or its material has no backface culling.** A ray goes on through a face that is not drawn.
+- **The faces of a joint are the faces whose vertices are all on the joint bone or on a label bone directly under it.** The head of a player is the joint `head`. `joint=None` is the whole actor.
+- **`visible_share` counts a sample outside the frame as not seen.** The share is the part of the joint that reaches the picture, so one number covers "something is in front" and "the frame cuts it". The counts `samples`, `in_frame` and `visible` keep the two apart, and `covered_by` names the objects in front.
+- **`frame_box` counts from the left and the top edge of the frame,** as an image does, so a band of rows such as a subtitle band is a pair of fractions from the top.
+- **`camera_enclosures` gives a share of 26 fixed directions, not "inside" or "outside".** The models of the game are not closed meshes, so a parity test has no answer for them. The share of directions whose first face is a back face is 1 for a closed mesh and lower for an open one.
+
+The owner asked for the three facts and for numbers with no verdict in the package prompt of the calling repo. The function names, the arguments, the result fields, the 24 samples for each axis, the 26 directions and the rule for the faces of a joint are guesses of the Spec stage of an unattended run.
+
+## Limits
+
+- **Every drawn face is opaque to a ray.** A face with a face alpha, a texture with clear texels or a fade covers what is behind it.
+- **The rays meet the scene of the viewport.** An object that is hidden in the viewport is not met. A collection that is hidden in renders is still met, because only the flag of the object is read.
+- **A share is a count of rays.** A face thinner than the distance between two rays can be missed.
+- **Two depths that differ by less than one part in 100000 of the distance count as one.** The rays of the joint and of the scene meet the same evaluated faces, and this margin takes up the rounding between them.
+- **An object on a joint is not a part of the actor.** It is not in the collection, so it can cover the actor and it is not in the box.
+
+## Rejected options
+
+- **A render of an id pass.** It needs the GPU and a second set of materials, and the calling repo wants the facts before any render.
+- **A depth buffer of its own in Python.** A region has too many faces for a rasteriser in Python, and Blender already holds a tree of each mesh for its rays.
+- **The face index of `Scene.ray_cast` to tell the faces of the joint.** The rays of the joint go against a tree of only its faces, and the distances are compared. That needs no rule for how the index of an evaluated mesh maps to the faces of the joint.
+- **A verdict with a default threshold.** The calling repo sets one threshold for all its shots and must be able to change it without a release of this add-on.
